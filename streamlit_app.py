@@ -64,7 +64,17 @@ password = secret("APP_PASSWORD")
 with st.sidebar:
     section = st.radio("Sezione", SECTIONS)
     query = st.text_input("Cerca")
-    can_edit = not password or hmac.compare_digest(st.text_input("Password per modificare", type="password"), password)
+    if password:
+        entered_password = st.text_input("Password per modificare", type="password")
+        if st.button("Accedi alla modifica", use_container_width=True):
+            st.session_state.can_edit = hmac.compare_digest(entered_password, str(password))
+            if not st.session_state.can_edit:
+                st.error("Password non corretta.")
+        can_edit = st.session_state.get("can_edit", False)
+        if can_edit:
+            st.success("Modalità modifica attiva.")
+    else:
+        can_edit = True
 
 try:
     items = list_items(section, query)
