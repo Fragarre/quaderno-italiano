@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quaderno d’italiano</title>
+<style>
+:root{--ink:#21333a;--muted:#64757a;--paper:#f5f1e8;--card:#fffdf9;--line:#ded7c9;--green:#286c60;--pale:#e3f0ea;--gold:#bd8430}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.52 system-ui,-apple-system,"Segoe UI",sans-serif}.app{max-width:1240px;margin:auto;padding:30px 22px 60px}.eyebrow{color:var(--green);font-size:.76rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin:0 0 7px}h1,h2,h3{font-family:Georgia,serif}h1{font-size:clamp(2.3rem,5vw,4rem);letter-spacing:-.04em;line-height:1;margin:0}header>p:last-child{max-width:650px;color:var(--muted);margin:11px 0 25px}.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}.nav button,.button,.filter{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;color:var(--ink);font:inherit;cursor:pointer}.nav button.active,.button.primary{background:var(--green);border-color:var(--green);color:#fff}.screen{display:none}.screen.active{display:block}.hero{background:var(--green);color:#fff;border-radius:19px;padding:27px;display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:14px;margin-bottom:25px}.hero h2{font-size:1.55rem;line-height:1.15;margin:0 0 8px}.hero p{margin:0;color:#e1f0eb}.metric{background:#ffffff16;border-radius:12px;padding:14px}.metric b{display:block;font-size:1.6rem}.metric span{font-size:.85rem;color:#e0eee9}.section-head{display:flex;justify-content:space-between;align-items:end;gap:15px;margin:24px 0 12px}.section-head h2{font-size:1.5rem;margin:0}.section-head p{margin:3px 0 0;color:var(--muted)}.routes,.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.route,.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px}.route h3,.card h3{margin:2px 0 6px;font-size:1.12rem}.route p,.card p{color:var(--muted);font-size:.92rem;margin:0}.tag{display:inline-block;background:var(--pale);color:#1b5a4d;border-radius:99px;padding:3px 8px;font-size:.75rem;font-weight:750}.route button{margin-top:14px}.library{display:grid;grid-template-columns:285px minmax(0,1fr);gap:18px}.panel,.reader,.form,.method{background:var(--card);border:1px solid var(--line);border-radius:15px}.panel{padding:15px;align-self:start;position:sticky;top:15px}.panel label,.form label{display:block;font-size:.84rem;font-weight:750;margin:0 0 5px}.search,input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:#fffefa;padding:10px 11px;font:inherit;color:var(--ink)}.filter-list{display:grid;gap:6px;margin-top:15px}.filter-list button{background:transparent;border:0;border-radius:8px;padding:9px;text-align:left;font:inherit;color:var(--ink);cursor:pointer}.filter-list button.active,.filter-list button:hover{background:var(--pale);color:#174f43;font-weight:700}.result-count{margin:15px 0 0;color:var(--muted);font-size:.84rem}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{cursor:pointer;min-height:144px}.card:hover,.card.active{border-color:#9ccbbb;background:#f5faf7}.card .source{font-size:.8rem;color:var(--muted);margin:7px 0}.card .preview{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.reader{margin-top:18px;padding:25px;min-height:240px}.reader .meta{color:var(--green);font-weight:750;font-size:.84rem}.reader h2{font-size:1.65rem;margin:6px 0 14px}.reader h3{font-size:1.12rem;margin:20px 0 6px}.reader p{margin:0 0 11px;white-space:pre-wrap}.reader ul{margin:7px 0 13px;padding-left:20px}.reader li{margin:4px 0}.reader table{width:100%;border-collapse:collapse;margin:10px 0 16px;table-layout:fixed;font-size:.88rem}.reader th{text-align:left;background:var(--pale)}.reader th,.reader td{padding:8px 5px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}.form{max-width:830px;padding:24px}.form h2,.method h2{margin:0 0 5px;font-size:1.55rem}.form>p,.method>p{margin:0 0 19px;color:var(--muted)}.fields{display:grid;grid-template-columns:1fr 1fr;gap:15px}.full{grid-column:1/-1}textarea{min-height:150px;resize:vertical}.form .button{margin-top:19px}.method{max-width:860px;padding:24px}.method ol{margin:10px 0 0;padding-left:23px}.method li{padding:7px 0}.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px;background:var(--card)}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:10px 15px;background:var(--ink);color:#fff;border-radius:8px;opacity:0;pointer-events:none;transition:.2s}.toast.show{opacity:1}@media(max-width:800px){.hero{grid-template-columns:1fr 1fr}.hero>div:first-child{grid-column:1/-1}.library{grid-template-columns:1fr}.panel{position:static}.routes{grid-template-columns:1fr 1fr}}@media(max-width:520px){.app{padding:22px 14px}.hero,.routes,.cards,.fields{grid-template-columns:1fr}.reader{padding:17px}}
+.library-main{display:grid;grid-template-columns:minmax(240px,.72fr) minmax(410px,1.28fr);gap:18px;align-items:start}.library-main .cards{grid-template-columns:1fr;max-height:calc(100vh - 260px);overflow:auto;padding-right:4px}.library-main .reader{margin:0;min-height:420px;max-height:calc(100vh - 190px);overflow:auto;position:sticky;top:15px}@media(max-width:1000px){.library-main{grid-template-columns:1fr}.library-main .cards{grid-template-columns:repeat(2,minmax(0,1fr));max-height:none;overflow:visible}.library-main .reader{position:static;max-height:none}}@media(max-width:520px){.library-main .cards{grid-template-columns:1fr}}
+ .card-link{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.card-link:hover,.card-link.active{border-color:#9ccbbb;background:#f5faf7}.translation{color:var(--muted);font-size:.94em}.expression-note{padding:7px 0}.note-actions{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle}.note-actions button{border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--green);padding:2px 8px;font:inherit;font-size:.78rem;cursor:pointer}.note-actions button.delete{color:#9b3832}
+</style></head>
+<body><main class="app">
+<header><p class="eyebrow">Biblioteca personale</p><h1>Quaderno d’italiano</h1><p>Regole, verbi, vocabolario ed espressioni organizzati in un’unica biblioteca semplice da consultare.</p></header>
+<nav class="nav"><button class="active" data-screen="home">Inizio</button><button data-screen="library">Biblioteca</button><button data-screen="add">Aggiungi appunto</button><button data-screen="method">Metodo</button></nav>
+<section class="screen active" id="home"><div class="hero"><div><h2>Studia un argomento. Ritrovalo subito.</h2><p>Ogni scheda appartiene a una sola sezione: niente doppioni e nessun contenuto senza posto.</p></div><div class="metric"><b id="total">0</b><span>schede nella biblioteca</span></div><div class="metric"><b id="verbs">0</b><span>schede sui verbi</span></div><div class="metric"><b id="personal">0</b><span>appunti personali</span></div></div><div class="section-head"><div><h2>Esplora per sezione</h2><p>Una struttura unica, con contenuti distinti.</p></div></div><div class="routes" id="routes"></div></section>
+<section class="screen" id="library"><div class="section-head"><div><h2>Biblioteca</h2><p>Cerca una parola, una regola o un verbo; poi filtra per sezione.</p></div><button class="button primary" data-go="add">+ Aggiungi appunto</button></div><div class="library"><aside class="panel"><label for="query">Cerca</label><input id="query" type="search" placeholder="Es.: potere, articoli, famiglia…"><div class="filter-list" id="filters"></div><p class="result-count" id="count"></p></aside><div class="library-main"><div class="cards" id="cards"></div><article class="reader" id="reader"></article></div></div></section>
+<section class="screen" id="add"><form class="form" id="noteForm"><h2 id="formHeading">Aggiungi un appunto</h2><p>Scegli la sezione: la nota verrà aggiunta direttamente ai tuoi appunti di quella sezione.</p><div class="fields"><div><label for="noteSection">Sezione</label><select id="noteSection"><option>Grammatica</option><option>Verbi</option><option>Vocabolario</option><option>Espressioni</option></select></div><div><label id="noteTitleLabel" for="noteTitle">Titolo breve <span style="font-weight:400">(facoltativo)</span></label><input id="noteTitle" placeholder="Es.: Sapere e conoscere"></div><div class="full"><label id="noteTextLabel" for="noteText">Contenuto</label><textarea id="noteText" required placeholder="Regola, esempio o promemoria personale."></textarea></div><div class="full"><label id="noteTranslationLabel" for="noteTranslation">Traducción al castellano <span style="font-weight:400">(facoltativa)</span></label><textarea id="noteTranslation" placeholder="Traducción, equivalente o aclaración en castellano."></textarea></div></div><button class="button primary" id="saveNote">Aggiungi alla sezione</button><button class="button" type="button" id="cancelEdit" hidden>Annulla modifica</button></form></section>
+<section class="screen" id="method"><div class="method"><h2>Metodo semplice</h2><p>La biblioteca base contiene le regole principali. Aggiungi un appunto quando ti serve un esempio personale, una correzione o un dettaglio nuovo.</p><ol><li><b>Cerca prima:</b> usa la biblioteca per verificare se l’argomento esiste già.</li><li><b>Scegli una sola sezione:</b> grammatica, verbi, vocabolario o espressioni.</li><li><b>Vocabolario ed espressioni:</b> inserisci prima la parola o l’espressione in italiano, poi la traduzione in castigliano (facoltativa). Dalla lista puoi modificare o eliminare ogni appunto.</li><li><b>Verbi con IA:</b> scegli <i>Verbi</i>, scrivi l’infinito e, se vuoi, la traduzione. Il pulsante genera la coniugazione completa per sei persone e cinque tempi.</li><li><b>Avvio locale:</b> per usare la generazione con IA apri la web da <i>http://localhost:3000</i> dopo aver eseguito <i>npm start</i>.</li></ol></div></section>
+</main><div class="toast" id="toast"></div>
+<script>
+const S=['Grammatica','Verbi','Vocabolario','Espressioni'];
+const text=(title,section,body,source='Contenuto base')=>({title,section,body,source});
+const table=(title,section,rows,source='Contenuto base')=>({title,section,rows,source});
+const grammar=[
+ text('Articoli determinativi e indeterminativi','Grammatica','<h3>Determinativi</h3><p><b>il / i</b>: il libro, i libri. <b>lo / gli</b>: lo studente, gli studenti; lo zaino. <b>l’ / gli</b>: l’amico, gli amici. <b>la / le</b>: la casa, le case; l’amica, le amiche.</p><h3>Indeterminativi</h3><p><b>un</b> libro, un amico; <b>uno</b> studente, uno zaino; <b>una</b> casa; <b>un’</b> amica. Davanti a s + consonante, z, gn, ps e x si usa <i>lo/uno</i>.</p>'),
+ text('Preposizioni semplici e articolate','Grammatica','<p>Le preposizioni principali sono <b>di, a, da, in, con, su, per, tra/fra</b>. Con l’articolo: <i>del, al, dal, nel, sul</i>; <i>dello, allo, dallo, nello, sullo</i>.</p><ul><li>Vado <b>a</b> Roma, <b>in</b> Italia, <b>al</b> cinema.</li><li>Il libro è <b>sul</b> tavolo.</li><li>Vengo <b>da</b> Madrid; parlo <b>di</b> cinema.</li></ul>'),
+ text('Pronomi diretti e indiretti','Grammatica','<h3>Diretti: chi? che cosa?</h3><p>mi, ti, lo/la, ci, vi, li/le. <i>Vedo Marco → Lo vedo.</i></p><h3>Indiretti: a chi?</h3><p>mi, ti, gli/le, ci, vi, gli/loro. <i>Telefono a Marta → Le telefono.</i> Il pronome precede normalmente il verbo: <i>Lo conosco</i>.</p>'),
+ text('Ci e ne','Grammatica','<p><b>Ci</b> sostituisce un luogo o <i>a/in + cosa</i>: <i>Vai a Roma? Sì, ci vado.</i> <b>Ne</b> sostituisce quantità o <i>di + cosa</i>: <i>Vuoi del pane? Sì, ne voglio un po’.</i></p><p>Espressioni utili: <i>ci penso io, non ci credo, ce n’è, non ne ho idea</i>.</p>'),
+ text('Aggettivi: accordo e posizione','Grammatica','<p>L’aggettivo concorda con il nome: <i>un ragazzo italiano, una ragazza italiana, ragazzi italiani, ragazze italiane</i>. Molti aggettivi in <b>-e</b> hanno una sola forma al singolare: <i>un libro interessante, una storia interessante</i>.</p>'),
+ text('Avverbi frequenti','Grammatica','<p><b>Tempo:</b> oggi, ieri, domani, sempre, mai, già, ancora, spesso. <b>Luogo:</b> qui/qua, lì/là, sopra, sotto, dentro, fuori, vicino, lontano. <b>Modo:</b> bene, male, piano, velocemente.</p><p>Molti avverbi di modo si formano con <b>-mente</b>: <i>rapido → rapidamente</i>.</p>')
+];
+const verbs=[
+ table('Parlare: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','parlo','ho parlato','parlavo','parlerò','parlerei'],['tu','parli','hai parlato','parlavi','parlerai','parleresti'],['lui/lei','parla','ha parlato','parlava','parlerà','parlerebbe'],['noi','parliamo','abbiamo parlato','parlavamo','parleremo','parleremmo'],['voi','parlate','avete parlato','parlavate','parlerete','parlereste'],['loro','parlano','hanno parlato','parlavano','parleranno','parlerebbero']]),
+ table('Potere: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','posso','ho potuto','potevo','potrò','potrei'],['tu','puoi','hai potuto','potevi','potrai','potresti'],['lui/lei','può','ha potuto','poteva','potrà','potrebbe'],['noi','possiamo','abbiamo potuto','potevamo','potremo','potremmo'],['voi','potete','avete potuto','potevate','potrete','potreste'],['loro','possono','hanno potuto','potevano','potranno','potrebbero']]),
+ table('Porre: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','pongo','ho posto','ponevo','porrò','porrei'],['tu','poni','hai posto','ponevi','porrai','porresti'],['lui/lei','pone','ha posto','poneva','porrà','porrebbe'],['noi','poniamo','abbiamo posto','ponevamo','porremo','porremmo'],['voi','ponete','avete posto','ponevate','porrete','porreste'],['loro','pongono','hanno posto','ponevano','porranno','porrebbero']]),
+ table('Salire: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','salgo','sono salito/a','salivo','salirò','salirei'],['tu','sali','sei salito/a','salivi','salirai','saliresti'],['lui/lei','sale','è salito/a','saliva','salirà','salirebbe'],['noi','saliamo','siamo saliti/e','salivamo','saliremo','saliremmo'],['voi','salite','siete saliti/e','salivate','salirete','salireste'],['loro','salgono','sono saliti/e','salivano','saliranno','salirebbero']]),
+ text('Verbi regolari: -are, -ere, -ire','Verbi','<p>Al presente: <b>parlare</b> → parlo, parli, parla, parliamo, parlate, parlano; <b>credere</b> → credo, credi, crede, crediamo, credete, credono; <b>dormire</b> → dormo, dormi, dorme, dormiamo, dormite, dormono.</p><p>I verbi in <b>-isc-</b>, come <i>capire</i>, fanno: capisco, capisci, capisce, capiamo, capite, capiscono.</p>'),
+ text('Infinito, gerundio e participio','Verbi','<p><b>Infinito:</b> parlare, credere, dormire. <b>Gerundio:</b> parlando, credendo, dormendo. <b>Participio passato:</b> parlato, creduto, dormito.</p><p>Il gerundio esprime un’azione contemporanea: <i>Sto studiando.</i> Il participio è usato nel passato prossimo: <i>Ho parlato.</i></p>'),
+ table('Essere: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','sono','sono stato/a','ero','sarò','sarei'],['tu','sei','sei stato/a','eri','sarai','saresti'],['lui/lei','è','è stato/a','era','sarà','sarebbe'],['noi','siamo','siamo stati/e','eravamo','saremo','saremmo'],['voi','siete','siete stati/e','eravate','sarete','sareste'],['loro','sono','sono stati/e','erano','saranno','sarebbero']]),
+ table('Avere: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','ho','ho avuto','avevo','avrò','avrei'],['tu','hai','hai avuto','avevi','avrai','avresti'],['lui/lei','ha','ha avuto','aveva','avrà','avrebbe'],['noi','abbiamo','abbiamo avuto','avevamo','avremo','avremmo'],['voi','avete','avete avuto','avevate','avrete','avreste'],['loro','hanno','hanno avuto','avevano','avranno','avrebbero']]),
+ table('Andare: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','vado','sono andato/a','andavo','andrò','andrei'],['tu','vai','sei andato/a','andavi','andrai','andresti'],['lui/lei','va','è andato/a','andava','andrà','andrebbe'],['noi','andiamo','siamo andati/e','andavamo','andremo','andremmo'],['voi','andate','siete andati/e','andavate','andrete','andreste'],['loro','vanno','sono andati/e','andavano','andranno','andrebbero']]),
+ table('Fare: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','faccio','ho fatto','facevo','farò','farei'],['tu','fai','hai fatto','facevi','farai','faresti'],['lui/lei','fa','ha fatto','faceva','farà','farebbe'],['noi','facciamo','abbiamo fatto','facevamo','faremo','faremmo'],['voi','fate','avete fatto','facevate','farete','fareste'],['loro','fanno','hanno fatto','facevano','faranno','farebbero']]),
+ table('Venire: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','vengo','sono venuto/a','venivo','verrò','verrei'],['tu','vieni','sei venuto/a','venivi','verrai','verresti'],['lui/lei','viene','è venuto/a','veniva','verrà','verrebbe'],['noi','veniamo','siamo venuti/e','venivamo','verremo','verremmo'],['voi','venite','siete venuti/e','venivate','verrete','verreste'],['loro','vengono','sono venuti/e','venivano','verranno','verrebbero']]),
+ table('Volere: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','voglio','ho voluto','volevo','vorrò','vorrei'],['tu','vuoi','hai voluto','volevi','vorrai','vorresti'],['lui/lei','vuole','ha voluto','voleva','vorrà','vorrebbe'],['noi','vogliamo','abbiamo voluto','volevamo','vorremo','vorremmo'],['voi','volete','avete voluto','volevate','vorrete','vorreste'],['loro','vogliono','hanno voluto','volevano','vorranno','vorrebbero']]),
+ table('Dovere: coniugazione completa','Verbi',[['Persona','Presente','Passato prossimo','Imperfetto','Futuro','Condizionale'],['io','devo','ho dovuto','dovevo','dovrò','dovrei'],['tu','devi','hai dovuto','dovevi','dovrai','dovresti'],['lui/lei','deve','ha dovuto','doveva','dovrà','dovrebbe'],['noi','dobbiamo','abbiamo dovuto','dovevamo','dovremo','dovremmo'],['voi','dovete','avete dovuto','dovevate','dovrete','dovreste'],['loro','devono','hanno dovuto','dovevano','dovranno','dovrebbero']]),
+ text('Altri irregolari da riconoscere','Verbi','<p><b>Dire:</b> dico, detto. <b>Uscire:</b> esco, uscito. <b>Bere:</b> bevo, bevuto. <b>Sapere:</b> so, saputo. <b>Volere:</b> voglio, voluto. <b>Dovere:</b> devo, dovuto.</p><p>Le prossime schede da aggiungere seguono lo stesso formato completo: sei persone e cinque tempi.</p>')
+];
+const themedVocabulary = [
+  ["La famiglia", [
+    ["la madre · le madri","madre"],
+    ["il padre · i padri","padre"],
+    ["il figlio · i figli","hijo"],
+    ["la figlia · le figlie","hija"],
+    ["il fratello · i fratelli","hermano"],
+    ["la sorella · le sorelle","hermana"],
+    ["il nonno · i nonni","abuelo"],
+    ["la nonna · le nonne","abuela"],
+    ["lo zio · gli zii","tío"],
+    ["la zia · le zie","tía"],
+    ["il cugino · i cugini","primo"],
+    ["la cugina · le cugine","prima"],
+    ["il marito · i mariti","marido"],
+    ["la moglie · le mogli","esposa"],
+    ["il parente · i parenti","pariente"]
+  ]],
+  ["La casa e gli oggetti", [
+    ["la casa · le case","casa"],
+    ["l’appartamento · gli appartamenti","piso"],
+    ["la stanza · le stanze","habitación"],
+    ["la cucina · le cucine","cocina"],
+    ["il bagno · i bagni","baño"],
+    ["il letto · i letti","cama"],
+    ["il tavolo · i tavoli","mesa"],
+    ["la sedia · le sedie","silla"],
+    ["la porta · le porte","puerta"],
+    ["la finestra · le finestre","ventana"],
+    ["la chiave · le chiavi","llave"],
+    ["l’armadio · gli armadi","armario"],
+    ["lo specchio · gli specchi","espejo"],
+    ["il frigorifero · i frigoriferi","frigorífico"],
+    ["la lavatrice · le lavatrici","lavadora"],
+    ["la luce · le luci","luz"],
+    ["il libro · i libri","libro"],
+    ["la penna · le penne","bolígrafo"],
+    ["il telefono · i telefoni","teléfono"]
+  ]],
+  ["Al ristorante e nei negozi", [
+    ["il menù · i menù","carta"],
+    ["il tavolo · i tavoli","mesa"],
+    ["il cameriere · i camerieri","camarero"],
+    ["il conto · i conti","cuenta"],
+    ["la mancia · le mance","propina"],
+    ["l’antipasto · gli antipasti","entrante"],
+    ["il primo · i primi","primer plato"],
+    ["il secondo · i secondi","segundo plato"],
+    ["il contorno · i contorni","guarnición"],
+    ["il dolce · i dolci","postre"],
+    ["l’acqua naturale · le acque naturali","agua sin gas"],
+    ["l’acqua frizzante · le acque frizzanti","agua con gas"],
+    ["la prenotazione · le prenotazioni","reserva"],
+    ["la forchetta · le forchette","tenedor"],
+    ["il cucchiaio · i cucchiai","cuchara"],
+    ["l’acqua · le acque","agua"],
+    ["il pane · i pani","pan"],
+    ["il caffè · i caffè","café"],
+    ["il soldo · i soldi","dinero"],
+    ["il negozio · i negozi","tienda"],
+    ["il mercato · i mercati","mercado"]
+  ]],
+  ["Il corpo umano", [
+    ["la testa · le teste","cabeza"],
+    ["l’occhio · gli occhi","ojo"],
+    ["l’orecchio · le orecchie","oreja"],
+    ["il naso · i nasi","nariz"],
+    ["la bocca · le bocche","boca"],
+    ["il dente · i denti","diente"],
+    ["il collo · i colli","cuello"],
+    ["la spalla · le spalle","hombro"],
+    ["il braccio · le braccia","brazo"],
+    ["la mano · le mani","mano"],
+    ["la gamba · le gambe","pierna"],
+    ["il piede · i piedi","pie"],
+    ["il cuore · i cuori","corazón"],
+    ["la pelle · le pelli","piel"],
+    ["il capello · i capelli","cabello"]
+  ]],
+  ["La città e i viaggi", [
+    ["la stazione · le stazioni","estación"],
+    ["l’aeroporto · gli aeroporti","aeropuerto"],
+    ["il biglietto · i biglietti","billete"],
+    ["la valigia · le valigie","maleta"],
+    ["il treno · i treni","tren"],
+    ["l’autobus · gli autobus","autobús"],
+    ["la fermata · le fermate","parada"],
+    ["la strada · le strade","calle"],
+    ["la piazza · le piazze","plaza"],
+    ["il semaforo · i semafori","semáforo"],
+    ["a destra","a la derecha"],
+    ["a sinistra","a la izquierda"],
+    ["dritto","recto"],
+    ["vicino","cerca"],
+    ["lontano","lejos"],
+    ["la macchina · le macchine","coche"],
+    ["il parco · i parchi","parque"],
+    ["la città · le città","ciudad"],
+    ["il paese · i paesi","pueblo"],
+    ["il mare · i mari","mar"],
+    ["la montagna · le montagne","montaña"]
+  ]],
+  ["Vocabolario generale", [
+    ["l’amico · gli amici","amigo"],
+    ["l’amica · le amiche","amiga"],
+    ["il giorno · i giorni","día"],
+    ["la notte · le notti","noche"],
+    ["la settimana · le settimane","semana"],
+    ["il mese · i mesi","mes"],
+    ["l’anno · gli anni","año"],
+    ["il tempo · i tempi","tiempo"],
+    ["l’ora · le ore","hora"],
+    ["il minuto · i minuti","minuto"],
+    ["il numero · i numeri","número"],
+    ["il nome · i nomi","nombre"],
+    ["la cosa · le cose","cosa"],
+    ["il luogo · i luoghi","lugar"],
+    ["il lavoro · i lavori","trabajo"],
+    ["la scuola · le scuole","escuela"],
+    ["il sole · i soli","sol"],
+    ["la pioggia · le piogge","lluvia"],
+    ["il caldo · i caldi","calor"],
+    ["il freddo · i freddi","frío"],
+    ["grande","grande"],
+    ["piccolo","pequeño"],
+    ["nuovo","nuevo"],
+    ["vecchio","viejo"],
+    ["bello","bonito"],
+    ["buono","bueno"],
+    ["facile","fácil"],
+    ["difficile","difícil"],
+    ["veloce","rápido"],
+    ["lento","lento"]
+  ]]
+];
+const vocab = themedVocabulary.map(([title, rows]) =>
+  table(title, "Vocabolario", [["Italiano", "Spagnolo"], ...rows], "Vocabolario tematico")
+);
+const expressions=[
+ table('Espressioni italiane frequenti','Espressioni',[['Italiano','Spagnolo'],['In bocca al lupo!','¡Mucha suerte!'],['Crepi il lupo!','Respuesta tradicional'],['Che bello!','¡Qué bien!'],['Che peccato!','¡Qué pena!'],['Non fa niente.','No pasa nada.'],['Magari!','¡Ojalá! / Ya me gustaría'],['Figurati!','¡No hay de qué!'],['Ci mancherebbe!','¡Faltaría más!'],['Non vedo l’ora.','Tengo muchas ganas.'],['Mi fa piacere.','Me alegra.'],['Che ne pensi?','¿Qué opinas?'],['Non ne ho idea.','No tengo ni idea.'],['Ci penso io.','Ya me encargo yo.'],['Avere fame da lupi','Tener mucha hambre'],['Essere al verde','Estar sin dinero'],['Rompere il ghiaccio','Romper el hielo'],['Avere la testa fra le nuvole','Estar en las nubes']])
+];
+let notes=JSON.parse(localStorage.getItem('quaderno-italiano-notes')||'[]'),aiVerbs=JSON.parse(localStorage.getItem('quaderno-italiano-ai-verbs')||'[]'),active='',activeKey='',filter='',visibleItems=[],editingNote=-1;
+const duplicateTitles=new Set(['Espressioni','Cosa vorrei']);
+const notesBeforeCleanup=notes.length;
+notes=notes.filter(n=>!(n.section==='Espressioni'&&duplicateTitles.has(n.title)&&String(n.body||'').trim()==='avere un sogno nel cassetto'));
+if(notes.length!==notesBeforeCleanup)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+let migratedExpressions=false;
+notes.forEach(n=>{if(n.section==='Espressioni'&&!n.translation&&String(n.body||'').trim()){n.translation=String(n.body).trim();n.body='';migratedExpressions=true}});
+notes.forEach(n=>{if(n.section==='Espressioni'&&!String(n.title||'').trim()&&String(n.translation||'').trim()){n.title=String(n.translation).trim();n.translation='';migratedExpressions=true}});
+if(migratedExpressions)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+let migratedVocabulary=false;
+notes.forEach(n=>{if(n.section!=='Vocabolario')return;const body=String(n.body||'').trim();if(!n.title&&body){const pair=body.match(/^(.+?)\s*\(([^()]+)\)$/);n.title=pair?pair[1].trim():body;n.translation=pair?pair[2].trim():String(n.translation||'').trim();n.body='';migratedVocabulary=true}else if(n.title&&!n.translation&&body){n.translation=body;n.body='';migratedVocabulary=true}});
+if(migratedVocabulary)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+const vocabularyNotes=[
+ ['andare in pensione','jubilarse'],['pensionato/a','jubilado/a'],['patente di guida','carné de conducir'],['diploma','título de bachillerato'],['pettegolo/a','cotilla'],['pettegolezzo','cotilleo'],['spettegolare','cotillear'],['codice fiscale','NIF'],['tessera sanitaria','tarjeta sanitaria'],['test d’ingresso','prueba de acceso'],['prezzo','precio'],['nastro','cinta; cinta magnética'],['mangianastri','radiocasete / reproductor de cintas'],['la penna · le penne','bolígrafo · bolígrafos'],['lavagna','pizarra'],['ciglio · ciglia','pestaña · pestañas'],['sopracciglio · sopracciglia','ceja · cejas'],['addirittura','incluso; hasta tal punto; incluso (con sorpresa)'],['falegname','carpintero'],['sguardo','mirada'],['paragonare','comparar'],['confronto','comparación; contraste']
+ ,['carnagione','color de piel'],['indossare','ponerse una prenda'],['me ne vado','me voy'],['gita','excursión / paseo'],['viziare','malcriar, consentir, viciar'],['coccolare','mimar, consentir'],['ufficio','oficina'],['officina','taller mecánico, artesanal o industrial'],['tirchio / avaro','tacaño'],['avere torto','estar equivocado'],['molestare','acosar / molestar'],['disturbare','molestar, interrumpir'],['gilet','chaleco'],['delega','autorización'],['sete','sed (plural: seti)'],['setta','secta'],['sette','número siete'],['pala','pala'],['palla','pelota'],['pallone','balón'],['cassa','caja'],['casa','casa'],['risparmiare','ahorrar'],['cassa di risparmio','caja de ahorros'],['caro','querido / caro'],['belare','balar (una oveja)'],['papà','padre / papá'],['papa','Papa de Roma'],['pappa','papilla'],['cammino','camino al andar'],['camino','chimenea'],['capelli','cabello'],['cappelli','sombreros'],['nell’aldilà','en el más allá'],['bottega','taller o pequeña tienda'],['veleno','veneno'],['ammazzare','matar'],['uccidere','matar'],['omicidio','homicidio'],['sceneggiatore','guionista'],['esordire','debutar']
+];
+let addedVocabularyNotes=false;
+for(const [title,body] of vocabularyNotes){if(!notes.some(n=>n.section==='Vocabolario'&&n.title===title)){notes.push(text(title,'Vocabolario',body,'Appunto personale'));addedVocabularyNotes=true}}
+if(addedVocabularyNotes)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+const expressionNotes=[
+ ['venire (con prezzo)','costar / salir: Quanto viene?'],['Quanto costa? / Quanto viene?','¿Cuánto cuesta?'],['Quant’è?','¿Cuánto cuesta? (en una tienda)'],['cercare di + infinito','intentar: Cerco di ascoltarti.'],['ho fatto un sogno','he tenido un sueño'],['ho molto sonno','tengo mucho sueño'],['andare bene','ir bien: Vado bene in matematica.'],['andare male','ir mal: Vado male in fisica.']
+ ,['In quante siete? / Siamo in sette.','¿Cuántas sois? / Somos siete.'],['Che combinazione!','¡Qué casualidad!']
+];
+let addedExpressionNotes=false;
+for(const [title,translation] of expressionNotes){if(!notes.some(n=>n.section==='Espressioni'&&n.title===title)){notes.push({title,section:'Espressioni',body:'',translation,source:'Appunto personale'});addedExpressionNotes=true}}
+if(addedExpressionNotes)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+const grammarNotes=[
+ ['Passato prossimo: avere','avere + avere → ho avuto'],['Passato prossimo: essere','essere + essere → sono stato/a'],['Passato prossimo: fare','avere + fatto → ho fatto'],['C’è, c’era, ci sono, c’erano','Forme di ci + essere. C’è = hay una cosa/persona; ci sono = hay varias. C’era = había una; c’erano = había varias. Ejemplos: C’è un libro. Ci sono due libri. C’era una casa. C’erano molte persone.']
+];
+let addedGrammarNotes=false;
+for(const [title,body] of grammarNotes){if(!notes.some(n=>n.section==='Grammatica'&&n.title===title)){notes.push(text(title,'Grammatica',body,'Appunto personale'));addedGrammarNotes=true}}
+if(addedGrammarNotes)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+const verbPrepositionNotes=[
+ ['cominciare a + infinito','empezar a: Comincio a studiare.'],['continuare a + infinito','continuar a: Continua a parlare.'],['pensare a + nome / infinito','pensar en: Penso a te.'],['finire di + infinito','terminar de: Finisco di lavorare.'],['ricordarsi di + infinito','acordarse de: Mi ricordo di chiamarti.'],['iniziare a + infinito','empezar a: Inizia a piovere.'],['iscriversi a + nome','matricularse en: Mi iscrivo all’università.'],['laurearsi in + materia','licenciarse en: Si laurea in medicina.'],['imparare a + infinito','aprender a: Imparo a guidare.'],['cercare di + infinito','intentar: Cerco di ascoltarti.']
+];
+let addedVerbPrepositionNotes=false;
+for(const [title,body] of verbPrepositionNotes){if(!notes.some(n=>n.section==='Verbi'&&n.title===title)){notes.push(text(title,'Verbi',body,'Appunto personale'));addedVerbPrepositionNotes=true}}
+if(addedVerbPrepositionNotes)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+const porreNotes=[
+ ['porre','poner, colocar'],['proporre','proponer'],['supporre','suponer'],['comporre','componer']
+];
+let addedPorreNotes=false;
+for(const [title,body] of porreNotes){if(!notes.some(n=>n.section==='Verbi'&&n.title===title)){notes.push(text(title,'Verbi',body,'Appunto personale'));addedPorreNotes=true}}
+if(addedPorreNotes)localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes));
+const nounForms={"pettegolo/a":"il pettegolo · i pettegoli / la pettegola · le pettegole","pettegolezzo":"il pettegolezzo · i pettegolezzi","prezzo":"il prezzo · i prezzi","ciglio · ciglia":"il ciglio · le ciglia","sopracciglio · sopracciglia":"il sopracciglio · le sopracciglia","gita":"la gita · le gite","sete":"la sete · le seti","sette":"il sette · i sette",'pensionato/a':'il pensionato · i pensionati / la pensionata · le pensionate','codice fiscale':'il codice fiscale · i codici fiscali','test d’ingresso':'il test d’ingresso · i test d’ingresso','nastro':'il nastro · i nastri','mangianastri':'il mangianastri · i mangianastri','lavagna':'la lavagna · le lavagne','falegname':'il falegname · i falegnami','sguardo':'lo sguardo · gli sguardi','confronto':'il confronto · i confronti','carnagione':'la carnagione · le carnagioni','ufficio':'l’ufficio · gli uffici','officina':'l’officina · le officine','gilet':'il gilet · i gilet','delega':'la delega · le deleghe','setta':'la setta · le sette','pala':'la pala · le pale','palla':'la palla · le palle','pallone':'il pallone · i palloni','cassa':'la cassa · le casse','casa':'la casa · le case','cassa di risparmio':'la cassa di risparmio · le casse di risparmio','papà':'il papà · i papà','papa':'il papa · i papi','pappa':'la pappa · le pappe','cammino':'il cammino · i cammini','camino':'il camino · i camini','capelli':'il capello · i capelli','cappelli':'il cappello · i cappelli','bottega':'la bottega · le botteghe','veleno':'il veleno · i veleni','omicidio':'l’omicidio · gli omicidi','sceneggiatore':'lo sceneggiatore · gli sceneggiatori','patente di guida':'la patente di guida · le patenti di guida','tessera sanitaria':'la tessera sanitaria · le tessere sanitarie','diploma':'il diploma · i diplomi'};
+function expressionItem(n,index){const italian=String(n.title||'').trim();if(!italian)return '';return '<li class="expression-note"><b>'+escape(italian)+'</b>'+(n.translation?': '+escape(n.translation):'')+(n.body?'<br><span class="translation">'+escape(n.body)+'</span>':'')+'<span class="note-actions"><button type="button" data-edit-note="'+index+'">Modifica</button><button type="button" class="delete" data-delete-note="'+index+'">Elimina</button></span></li>'}
+function vocabularyItem(n,index){const italian=nounForms[n.title]||n.title||'Parola senza titolo';return '<li class="expression-note"><b>'+escape(italian)+'</b>'+(n.translation?': '+escape(n.translation):'')+(n.body?'<br><span class="translation">'+escape(n.body)+'</span>':'')+'<span class="note-actions"><button type="button" data-edit-note="'+index+'">Modifica</button><button type="button" class="delete" data-delete-note="'+index+'">Elimina</button></span></li>'}
+function personalCards(){const groups=notes.reduce((out,n,index)=>{const section=S.includes(n.section)?n.section:'Grammatica';(out[section]??=[]).push({n,index});return out},{});return Object.entries(groups).map(([section,items])=>{const sorted=(section==='Espressioni'||section==='Vocabolario')?[...items].sort((a,b)=>String(a.n.title||a.n.body||'').localeCompare(String(b.n.title||b.n.body||''),'it',{sensitivity:'base'})):items;return text('I tuoi appunti · '+section,section,'<ul>'+sorted.map(({n,index})=>section==='Espressioni'?expressionItem(n,index):section==='Vocabolario'?vocabularyItem(n,index):'<li>'+(n.title?'<b>'+escape(n.title)+'</b>: ':'')+escape(n.body)+(n.translation?'<br><span class="translation"><b>Castellano:</b> '+escape(n.translation)+'</span>':'')+'</li>').join('')+'</ul>','Appunti personali')})}
+function all(){return [...grammar,...verbs,...aiVerbs,...vocab,...expressions,...personalCards()]}
+const $=s=>document.querySelector(s),escape=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function plain(x){return (x.body||x.rows.flat().join(' ')).replace(/<[^>]*>/g,' ')}
+function itemKey(x){return x.section+'|'+x.source+'|'+x.title}
+function renderHome(){let a=all();$('#total').textContent=a.length;$('#verbs').textContent=a.filter(x=>x.section==='Verbi').length;$('#personal').textContent=notes.length;const d={Grammatica:'Articoli, pronomi, avverbi, aggettivi e preposizioni.',Verbi:'Regole, irregolari e coniugazioni complete.',Vocabolario:'Parole ordinate per situazioni della vita quotidiana.',Espressioni:'Frasi frequenti e modi di dire italiani.'};$('#routes').innerHTML=S.map(x=>'<article class="route"><span class="tag">'+x+'</span><h3>'+x+'</h3><p>'+d[x]+'</p><button class="button" data-route="'+x+'">Apri</button></article>').join('')}
+function renderFilters(){let counts=all().reduce((o,x)=>(o[x.section]=(o[x.section]||0)+1,o),{});$('#filters').innerHTML='<button class="'+(!filter?'active':'')+'" data-filter="">Tutte le sezioni</button>'+S.filter(x=>counts[x]).map(x=>'<button class="'+(filter===x?'active':'')+'" data-filter="'+x+'">'+x+' <span style="color:#64757a">('+counts[x]+')</span></button>').join('')}
+function renderLibrary(){let q=$('#query').value.toLowerCase(),items=all().filter(x=>(!filter||x.section===filter)&&(!q||(x.title+' '+plain(x)).toLowerCase().includes(q)));visibleItems=items;if(!items.some(x=>itemKey(x)===activeKey)){active=items[0]||null;activeKey=active?itemKey(active):''}else active=items.find(x=>itemKey(x)===activeKey);$('#count').textContent=items.length+' schede trovate';$('#cards').innerHTML=items.map((x,i)=>'<button type="button" class="card card-link '+(itemKey(x)===activeKey?'active':'')+'" onclick="selectCard('+i+')"><span class="tag">'+x.section+'</span><h3>'+escape(x.title)+'</h3><div class="source">'+x.source+'</div><p class="preview">'+escape(plain(x))+'</p></button>').join('')||'<div class="empty">Nessuna scheda corrisponde alla ricerca.</div>';show(active);renderFilters()}
+function show(x){if(!x){$('#reader').innerHTML='<div class="empty">Seleziona una scheda.</div>';return}let content=x.rows?'<table>'+x.rows.map((r,i)=>'<tr>'+r.map(c=>'<'+(i?'td':'th')+'>'+escape(c)+'</'+(i?'td':'th')+'>').join('')+'</tr>').join('')+'</table>':x.body;let translation=x.translation?'<p class="translation"><b>Castellano:</b> '+escape(x.translation)+'</p>':'';$('#reader').innerHTML='<div class="meta">'+x.section+' · '+x.source+'</div><h2>'+escape(x.title)+'</h2>'+translation+content}
+function selectCard(index){active=visibleItems[index]||null;activeKey=active?itemKey(active):'';renderLibrary()}
+function nav(screen){document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.screen===screen));document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===screen));if(screen==='library')renderLibrary()}
+function updateFormLabels(){const section=$('#noteSection').value,structured=section==='Espressioni'||section==='Vocabolario'||section==='Verbi';const label=section==='Espressioni'?'Espressione in italiano':section==='Vocabolario'?'Parola o expresión en italiano':section==='Verbi'?'Verbo all’infinito': 'Titolo breve <span style="font-weight:400">(facoltativo)</span>';$('#noteTitleLabel').innerHTML=label;$('#noteTextLabel').textContent=structured?'Nota o esempio (facoltativo)':'Contenuto';$('#noteText').required=!structured;$('#noteTitle').placeholder=section==='Espressioni'?'Es.: Non vedo l’ora':section==='Vocabolario'?'Es.: la chiocciola':section==='Verbi'?'Es.: scrivere':'Es.: Sapere e conoscere';$('#noteText').placeholder=structured?'Es.: contesto o ejemplo de uso.':'Regola, esempio o promemoria personale.';$('#noteTranslationLabel').innerHTML='Traducción al castellano <span style="font-weight:400">(facoltativa)</span>';$('#noteTranslation').placeholder=section==='Espressioni'?'Es.: Tengo muchas ganas.':section==='Vocabolario'?'Es.: el caracol':section==='Verbi'?'Es.: escribir':'Traducción, equivalente o aclaración en castellano.';if(editingNote<0)$('#saveNote').textContent=section==='Verbi'?'Genera con IA':'Aggiungi alla sezione'}
+function saveNotes(){localStorage.setItem('quaderno-italiano-notes',JSON.stringify(notes))}
+function resetForm(){editingNote=-1;$('#noteForm').reset();$('#formHeading').textContent='Aggiungi un appunto';$('#saveNote').textContent='Aggiungi alla sezione';$('#cancelEdit').hidden=true;updateFormLabels()}
+function editNote(index){const n=notes[index];if(!n)return;editingNote=index;$('#noteSection').value=n.section;$('#noteTitle').value=n.title||'';$('#noteText').value=n.body||'';$('#noteTranslation').value=n.translation||'';$('#formHeading').textContent='Modifica appunto';$('#saveNote').textContent='Salva modifiche';$('#cancelEdit').hidden=false;updateFormLabels();nav('add')}
+function deleteNote(index){if(!notes[index])return;const name=notes[index].title||'questo appunto';if(!confirm('Eliminare “'+name+'”?'))return;notes.splice(index,1);saveNotes();renderHome();renderLibrary();toast('Appunto eliminato.')}
+async function generateVerb(note){const button=$('#saveNote');button.disabled=true;button.textContent='Genero la coniugazione…';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),50000);try{const response=await fetch('/api/conjugate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({verb:note.title,translation:note.translation}),signal:controller.signal});const data=await response.json();if(!response.ok)throw new Error(data.error||'Impossibile generare il verbo.');aiVerbs.unshift({title:data.infinitive+': coniugazione completa',section:'Verbi',rows:data.rows,translation:data.translation,source:'Generato con IA'});localStorage.setItem('quaderno-italiano-ai-verbs',JSON.stringify(aiVerbs));resetForm();renderHome();nav('library');toast('Verbo aggiunto alla biblioteca.')}catch(error){toast(error.name==='AbortError'?'La richiesta ha superato il tempo massimo di attesa.':'Errore: '+(error.message||'impossibile generare il verbo.'))}finally{clearTimeout(timer);button.disabled=false;updateFormLabels()}}
+document.addEventListener('click',e=>{if(e.target.dataset.screen)nav(e.target.dataset.screen);if(e.target.dataset.go)nav(e.target.dataset.go);if(e.target.dataset.route){filter=e.target.dataset.route;nav('library')}if(e.target.dataset.filter!==undefined){filter=e.target.dataset.filter;renderLibrary()}if(e.target.dataset.editNote!==undefined){editNote(Number(e.target.dataset.editNote));return}if(e.target.dataset.deleteNote!==undefined){deleteNote(Number(e.target.dataset.deleteNote));return}let card=e.target.closest('[data-card]');if(card){active=visibleItems[Number(card.dataset.card)]||null;renderLibrary()}});$('#query').oninput=renderLibrary;$('#noteSection').onchange=updateFormLabels;$('#cancelEdit').onclick=resetForm;$('#noteForm').onsubmit=e=>{e.preventDefault();const note={title:$('#noteTitle').value.trim(),section:$('#noteSection').value,body:$('#noteText').value.trim(),translation:$('#noteTranslation').value.trim(),source:'Appunto personale'};if((note.section==='Espressioni'||note.section==='Vocabolario'||note.section==='Verbi')&&!note.title){toast(note.section==='Espressioni'?'Inserisci l’espressione in italiano.':note.section==='Vocabolario'?'Inserisci la parola in italiano.':'Inserisci il verbo all’infinito.');return}if(note.section==='Verbi')return generateVerb(note);const wasEditing=editingNote>=0;if(wasEditing)notes[editingNote]=note;else notes.unshift(note);saveNotes();resetForm();renderHome();nav('library');toast(wasEditing?'Modifiche salvate.':'Appunto salvato nella biblioteca.')};function toast(t){let x=$('#toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),2200)}updateFormLabels();renderHome();renderFilters();
+</script></body></html>

@@ -1,0 +1,11 @@
+create table if not exists study_items (
+  id uuid primary key default gen_random_uuid(),
+  section text not null check (section in ('Grammatica','Verbi','Vocabolario','Espressioni')),
+  italian text not null,
+  translation text,
+  note text,
+  conjugations jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists study_items_section_italian_idx on study_items (section, italian);
