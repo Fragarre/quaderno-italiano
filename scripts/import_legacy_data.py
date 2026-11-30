@@ -14,7 +14,7 @@ def insert_if_missing(conn, section, italian, translation=None, note=None, conju
     return True
 def main():
     config = tomllib.loads((ROOT / ".streamlit" / "secrets.toml").read_text(encoding="utf-8"))
-    raw = subprocess.run(["node", "scripts/export_legacy_data.mjs"], cwd=ROOT, check=True, text=True, capture_output=True).stdout
+    raw = subprocess.run(["node", "scripts/export_legacy_data.mjs"], cwd=ROOT, check=True, text=True, encoding="utf-8", capture_output=True).stdout
     data, added = json.loads(raw), 0
     with psycopg.connect(config["DATABASE_URL"]) as conn:
         for card in data["grammar"]: added += insert_if_missing(conn, "Grammatica", card["title"], note=plain(card["body"]))
