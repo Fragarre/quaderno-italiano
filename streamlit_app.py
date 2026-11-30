@@ -204,29 +204,10 @@ def translate_with_ai(text):
 
 def render_delete_action(column, item, owner_id):
     item_id = item["id"]
-    pending_key = "pending_delete_id"
-    column.button(
-        "Eliminar",
-        key=f"delete_{item_id}",
-        on_click=st.session_state.update,
-        kwargs={pending_key: item_id},
-    )
-    if st.session_state.get(pending_key) != item_id:
-        return
-
-    st.warning("¿Eliminar esta ficha?")
-    confirm, cancel = st.columns(2)
-    if confirm.button("Confirmar", key=f"confirm_delete_{item_id}"):
+    if column.button("Eliminar", key=f"delete_{item_id}"):
         delete_item(item_id, owner_id)
-        st.session_state.pop(pending_key, None)
         st.toast("Ficha eliminada.")
         st.rerun()
-    cancel.button(
-        "Cancelar",
-        key=f"cancel_delete_{item_id}",
-        on_click=st.session_state.pop,
-        args=(pending_key, None),
-    )
 
 
 @st.dialog("Coniugazione completa", width="large")
