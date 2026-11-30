@@ -82,60 +82,49 @@ except Exception as error:
     st.error(f"La base de datos no está configurada o no responde: {error}")
     st.stop()
 
-left, right = st.columns([1, 2])
-with left:
-    st.subheader(section)
-    if not items: st.info("Ancora nessun appunto in questa sezione.")
-    page_size = 12
-    page_key = f"list_page_{section}_{query}"
-    current_page = st.session_state.get(page_key, 0)
-    total_pages = max(1, (len(items) + page_size - 1) // page_size)
-    current_page = min(current_page, total_pages - 1)
-    start = current_page * page_size
-    st.caption(f"{start + 1 if items else 0}–{min(start + page_size, len(items))} di {len(items)}")
-    for item in items[start:start + page_size]:
+st.subheader(section)
+if not items: st.info("Ancora nessun appunto in questa sezione.")
+page_size = 12
+page_key = f"list_page_{section}_{query}"
+current_page = min(st.session_state.get(page_key, 0), max(0, (len(items) - 1) // page_size))
+start = current_page * page_size
+total_pages = max(1, (len(items) + page_size - 1) // page_size)
+st.caption(f"{start + 1 if items else 0}–{min(start + page_size, len(items))} di {len(items)}")
+cards = st.columns(3)
+for index, item in enumerate(items[start:start + page_size]):
+    with cards[index % 3]:
         with st.popover(item["italian"], use_container_width=True):
             st.markdown(f"**Italiano:** {item['italian']}")
-            if item["translation"]:
-                st.markdown(f"**Castellano:** {item['translation']}")
-            if item["note"]:
-                st.caption(item["note"])
-            if item["conjugations"]:
-                st.dataframe(item["conjugations"][1:], column_config={header: header for header in HEADERS}, hide_index=True, use_container_width=True)
-    if total_pages > 1:
-        previous, indicator, following = st.columns([1, 2, 1])
-        if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
-            st.session_state[page_key] = current_page - 1
-            st.rerun()
-        indicator.caption(f"Pagina {current_page + 1} / {total_pages}")
-        if following.button("→", disabled=current_page >= total_pages - 1, key=f"following_{page_key}"):
-            st.session_state[page_key] = current_page + 1
-            st.rerun()
-selected = next((item for item in items if item["id"] == st.session_state.get("selected")), items[0] if items else None)
-with right:
-    if selected:
-        st.header(selected["italian"])
-        if selected["translation"]: st.write(f"**Castellano:** {selected['translation']}")
-        if selected["conjugations"]: st.dataframe(selected["conjugations"][1:], column_config={header: header for header in HEADERS}, hide_index=True, use_container_width=True)
-        if selected["note"]: st.write(selected["note"])
-    if can_edit:
-        st.divider(); st.subheader("Aggiungi o modifica")
-        edit_existing = st.checkbox("Modificar el apunte seleccionado", value=False, disabled=not selected)
+            if item["translation"]: st.markdown(f"**Castellano:** {item['translation']}")
+            if item["note"]: st.caption(item["note"])
+            if item["conjugations"]: st.dataframe(item["conjugations"][1:], column_config={header: header for header in HEADERS}, hide_index=True, use_container_width=True)
+            if can_edit and st.button("Modificar", key=f"edit_{item['id']}"):
+                st.session_state.editing_id = item["id"]
+                st.rerun()
+if total_pages > 1:
+    previous, indicator, following = st.columns([1, 2, 1])
+    if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
+        st.session_state[page_key] = current_page - 1; st.rerun()
+    indicator.caption(f"Pagina {current_page + 1} / {total_pages}")
+    if following.button("→", disabled=current_page >= total_pages - 1, key=f"following_{page_key}"):
+        st.session_state[page_key] = current_page + 1; st.rerun()
+editing = next((item for item in items if item["id"] == st.session_state.get("editing_id")), None)
+if can_edit:
+    with st.expander("Aggiungi un appunto" if not editing else "Modifica appunto", expanded=bool(editing)):
         with st.form("item_form"):
-            italian = st.text_input("Italiano", value=selected["italian"] if selected and edit_existing else "")
-            translation = st.text_input("Traducción al castellano", value=(selected["translation"] or "") if selected and edit_existing else "")
-            note = st.text_area("Nota", value=(selected["note"] or "") if selected and edit_existing else "")
+            italian = st.text_input("Italiano", value=editing["italian"] if editing else "")
+            translation = st.text_input("Traducción al castellano", value=(editing["translation"] or "") if editing else "")
+            note = st.text_area("Nota", value=(editing["note"] or "") if editing else "")
             action = st.form_submit_button("Genera con IA e salva" if section == "Verbi" else "Salva")
         if action:
             if not italian.strip(): st.error("Inserisci il testo in italiano.")
             elif section == "Verbi":
                 with st.spinner("Genero la coniugazione…"):
                     infinitive, translated, rows = generate_verb(italian, translation)
-                    save_item(section, infinitive, translated, note, rows, selected["id"] if edit_existing else None)
-                    st.rerun()
+                    save_item(section, infinitive, translated, note, rows, editing["id"] if editing else None); st.session_state.pop("editing_id", None); st.rerun()
             else:
-                save_item(section, italian, translation, note, item_id=selected["id"] if edit_existing else None); st.rerun()
-        if selected and st.button("Elimina appunto", type="secondary"):
-            delete_item(selected["id"]); st.session_state.pop("selected", None); st.rerun()
-    else:
-        st.caption("Introduce la contraseña en la barra lateral para modificar tus apuntes.")
+                save_item(section, italian, translation, note, item_id=editing["id"] if editing else None); st.session_state.pop("editing_id", None); st.rerun()
+        if editing and st.button("Elimina appunto", type="secondary"):
+            delete_item(editing["id"]); st.session_state.pop("editing_id", None); st.rerun()
+else:
+    st.caption("Introduce la contraseña en la barra lateral para añadir o modificar apuntes.")
