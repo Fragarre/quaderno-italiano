@@ -67,7 +67,12 @@ def list_items(section, query, owner_id):
     if query:
         sql += " and (italian ilike %s or coalesce(translation,'') ilike %s or coalesce(note,'') ilike %s)"
         params += [f"%{query}%"] * 3
-    sql += " order by italian"
+    # In the verbs section, complete conjugations form a study block before
+    # generic notes such as verb groups or grammar reminders.
+    if section == "Verbi":
+        sql += " order by case when conjugations is null then 1 else 0 end, italian"
+    else:
+        sql += " order by italian"
     with db() as conn:
         return conn.execute(sql, params).fetchall()
 
