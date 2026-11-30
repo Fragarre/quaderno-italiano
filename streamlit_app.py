@@ -86,13 +86,28 @@ left, right = st.columns([1, 2])
 with left:
     st.subheader(section)
     if not items: st.info("Ancora nessun appunto in questa sezione.")
-    with st.container(height=680, border=False):
-        for item in items:
-            word_column, translation_column = st.columns([3, 2])
-            if word_column.button(item["italian"], key=str(item["id"]), use_container_width=True):
-                st.session_state.selected = item["id"]
-            if item["translation"]:
-                translation_column.caption(item["translation"])
+    page_size = 20
+    page_key = f"list_page_{section}_{query}"
+    current_page = st.session_state.get(page_key, 0)
+    total_pages = max(1, (len(items) + page_size - 1) // page_size)
+    current_page = min(current_page, total_pages - 1)
+    start = current_page * page_size
+    st.caption(f"{start + 1 if items else 0}–{min(start + page_size, len(items))} di {len(items)}")
+    for item in items[start:start + page_size]:
+        word_column, translation_column = st.columns([3, 2])
+        if word_column.button(item["italian"], key=str(item["id"]), use_container_width=True):
+            st.session_state.selected = item["id"]
+        if item["translation"]:
+            translation_column.caption(item["translation"])
+    if total_pages > 1:
+        previous, indicator, following = st.columns([1, 2, 1])
+        if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
+            st.session_state[page_key] = current_page - 1
+            st.rerun()
+        indicator.caption(f"Pagina {current_page + 1} / {total_pages}")
+        if following.button("→", disabled=current_page >= total_pages - 1, key=f"following_{page_key}"):
+            st.session_state[page_key] = current_page + 1
+            st.rerun()
 selected = next((item for item in items if item["id"] == st.session_state.get("selected")), items[0] if items else None)
 with right:
     if selected:
