@@ -86,7 +86,7 @@ left, right = st.columns([1, 2])
 with left:
     st.subheader(section)
     if not items: st.info("Ancora nessun appunto in questa sezione.")
-    page_size = 20
+    page_size = 12
     page_key = f"list_page_{section}_{query}"
     current_page = st.session_state.get(page_key, 0)
     total_pages = max(1, (len(items) + page_size - 1) // page_size)
@@ -94,11 +94,14 @@ with left:
     start = current_page * page_size
     st.caption(f"{start + 1 if items else 0}–{min(start + page_size, len(items))} di {len(items)}")
     for item in items[start:start + page_size]:
-        word_column, translation_column = st.columns([3, 2])
-        if word_column.button(item["italian"], key=str(item["id"]), use_container_width=True):
-            st.session_state.selected = item["id"]
-        if item["translation"]:
-            translation_column.caption(item["translation"])
+        with st.popover(item["italian"], use_container_width=True):
+            st.markdown(f"**Italiano:** {item['italian']}")
+            st.markdown(f"**Castellano:** {item['translation'] or '—'}")
+            if item["note"]:
+                st.caption(item["note"])
+            if st.button("Apri scheda completa", key=f"open_{item['id']}"):
+                st.session_state.selected = item["id"]
+                st.rerun()
     if total_pages > 1:
         previous, indicator, following = st.columns([1, 2, 1])
         if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
