@@ -146,6 +146,12 @@ def start_edit(item_id):
 
 IMPERATIVE_PEOPLE = {"tu": "tu", "lei": "Lei", "noi": "noi", "voi": "voi", "loro": "Loro"}
 CONJUGATION_FIELDS = ("person", "presente", "passatoProssimo", "imperfetto", "futuro", "condizionale")
+NEW_TENSES = {"passatoRemoto": "Passato remoto", "congiuntivoPresente": "Congiuntivo presente"}
+NEW_TENSES_INSTRUCTIONS = (
+    "Includi il passato remoto dell'indicativo e il congiuntivo presente "
+    "per io, tu, lui/lei, noi, voi, loro in quest'ordine. "
+    "Scrivi le forme del congiuntivo senza la parola 'che'."
+)
 EXTRA_FORMS_INSTRUCTIONS = (
     "Aggiungi il gerundio presente, il participio passato al maschile singolare e l'imperativo "
     "affermativo per tu, Lei di cortesia, noi, voi e Loro di cortesia. Non esiste la forma io. "
@@ -160,6 +166,24 @@ def object_schema(properties):
         "required": list(properties),
         "additionalProperties": False,
     }
+
+
+def person_rows_schema(fields):
+    return {
+        "type": "array",
+        "minItems": len(PEOPLE),
+        "maxItems": len(PEOPLE),
+        "items": object_schema({
+            "person": {"type": "string", "enum": PEOPLE},
+            **{field: {"type": "string"} for field in fields},
+        }),
+    }
+
+
+def ordered_person_rows(rows):
+    if [row["person"] for row in rows] != PEOPLE:
+        raise ValueError("L'IA ha restituito un ordine delle persone non valido.")
+    return rows
 
 
 def extra_forms_schema():
@@ -187,18 +211,11 @@ def request_verb_forms(verb, translation, instructions, schema):
 
 def generate_verb(verb, translation):
     string = {"type": "string"}
+    fields = (*CONJUGATION_FIELDS[1:], *NEW_TENSES)
     schema = object_schema({
         "infinitive": string,
         "translation": string,
-        "conjugations": {
-            "type": "array",
-            "minItems": len(PEOPLE),
-            "maxItems": len(PEOPLE),
-            "items": object_schema({
-                **{field: string for field in CONJUGATION_FIELDS},
-                "person": {"type": "string", "enum": PEOPLE},
-            }),
-        },
+        "conjugations": person_rows_schema(fields),
         **extra_forms_schema(),
     })
     result = request_verb_forms(
@@ -206,13 +223,12 @@ def generate_verb(verb, translation):
         translation,
         "Coniuga il verbo italiano per io, tu, lui/lei, noi, voi, loro in quest'ordine. "
         "Includi presente, passato prossimo con ausiliare e participio, imperfetto, futuro "
-        "semplice e condizionale presente. " + EXTRA_FORMS_INSTRUCTIONS,
+        "semplice e condizionale presente. " + NEW_TENSES_INSTRUCTIONS + " " + EXTRA_FORMS_INSTRUCTIONS,
         schema,
     )
-    if [row["person"] for row in result["conjugations"]] != PEOPLE:
-        raise ValueError("L'IA ha restituito un ordine delle persone non valido.")
-    rows = [HEADERS] + [
-        [row[field] for field in CONJUGATION_FIELDS] for row in result["conjugations"]
+    rows = [[*HEADERS, *NEW_TENSES.values()]] + [
+        [row["person"], *(row[field] for field in fields)]
+        for row in ordered_person_rows(result["conjugations"])
     ]
     forms = {key: result[key] for key in extra_forms_schema()}
     return result["infinitive"], result["translation"], {"rows": rows, **forms}
@@ -226,24 +242,48 @@ def conjugation_title(item):
     return title
 
 
-def complete_legacy_conjugation(item, owner_id):
-    rows = item["conjugations"]
-    verb = item["italian"].split(":", 1)[0].strip()
-    forms = request_verb_forms(
-        verb, item["translation"], EXTRA_FORMS_INSTRUCTIONS, object_schema(extra_forms_schema())
+def has_new_tenses(conjugation):
+    return isinstance(conjugation, dict) and all(
+        title in conjugation["rows"][0] for title in NEW_TENSES.values()
     )
-    updated = {"rows": rows, **forms}
+
+
+def complete_legacy_conjugation(item, owner_id):
+    original = item["conjugations"]
+    rows = original if isinstance(original, list) else original["rows"]
+    updated = {} if isinstance(original, list) else dict(original)
+    forms_schema = extra_forms_schema() if isinstance(original, list) else {}
+    instructions = NEW_TENSES_INSTRUCTIONS
+    if forms_schema:
+        instructions += " " + EXTRA_FORMS_INSTRUCTIONS
+    result = request_verb_forms(
+        conjugation_title(item),
+        item["translation"],
+        instructions,
+        object_schema({"conjugations": person_rows_schema(NEW_TENSES), **forms_schema}),
+    )
+    by_person = {row["person"]: row for row in ordered_person_rows(result["conjugations"])}
+    if any(row[0].strip().casefold() not in by_person for row in rows[1:]):
+        raise ValueError("La scheda contiene persone non riconosciute.")
+    updated["rows"] = [
+        [*rows[0], *NEW_TENSES.values()],
+        *[
+            [*row, *(by_person[row[0].strip().casefold()][field] for field in NEW_TENSES)]
+            for row in rows[1:]
+        ],
+    ]
+    updated.update({key: result[key] for key in forms_schema})
     with db() as conn:
         saved = conn.execute(
             "update study_items set conjugations=%s, updated_at=now() "
             "where id=%s and owner_id=%s and conjugations=%s::jsonb "
             "and italian=%s and section='Verbi' returning conjugations",
-            (json.dumps(updated), item["id"], owner_id, json.dumps(rows), item["italian"]),
+            (json.dumps(updated), item["id"], owner_id, json.dumps(original), item["italian"]),
         ).fetchone()
     if saved:
         return saved["conjugations"]
     current = get_item(item["id"], owner_id)
-    if current and isinstance(current["conjugations"], dict):
+    if current and has_new_tenses(current["conjugations"]):
         return current["conjugations"]
     raise ValueError("La scheda è cambiata. Riaprila per aggiornare la coniugazione.")
 
@@ -308,10 +348,7 @@ def show_conjugation(item, owner_id):
     if item["translation"]:
         st.caption(f"Castellano: {item['translation']}")
     conjugation = item["conjugations"]
-    rows = conjugation if isinstance(conjugation, list) else conjugation["rows"]
-    conjugation_table = pd.DataFrame(rows[1:], columns=HEADERS)
-    st.dataframe(conjugation_table, hide_index=True, use_container_width=True)
-    if isinstance(conjugation, list):
+    if not has_new_tenses(conjugation):
         try:
             with st.spinner("Completo la coniugazione…"):
                 conjugation = complete_legacy_conjugation(item, owner_id)
@@ -319,6 +356,9 @@ def show_conjugation(item, owner_id):
         except (ValueError, RuntimeError, OpenAIError, psycopg.Error):
             st.warning("Non è stato possibile aggiungere le nuove forme. Riapri la scheda per riprovare.")
 
+    rows = conjugation if isinstance(conjugation, list) else conjugation["rows"]
+    conjugation_table = pd.DataFrame(rows[1:], columns=rows[0])
+    st.dataframe(conjugation_table, hide_index=True, use_container_width=True)
     if isinstance(conjugation, dict):
         gerundio, participio = st.columns(2)
         gerundio.markdown(f"**Gerundio presente** · {conjugation['gerundio']}")
