@@ -3,7 +3,7 @@ from contextlib import contextmanager
 
 import pandas as pd
 import streamlit as st
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 import psycopg
 from psycopg.rows import dict_row
 
@@ -144,15 +144,101 @@ def start_edit(item_id):
     st.session_state.editing_id = item_id
     st.session_state.view = "Aggiungi contenuto"
 
-def generate_verb(verb, translation):
+IMPERATIVE_PEOPLE = {"tu": "tu", "lei": "Lei", "noi": "noi", "voi": "voi", "loro": "Loro"}
+CONJUGATION_FIELDS = ("person", "presente", "passatoProssimo", "imperfetto", "futuro", "condizionale")
+EXTRA_FORMS_INSTRUCTIONS = (
+    "Aggiungi il gerundio presente, il participio passato al maschile singolare e l'imperativo "
+    "affermativo per tu, Lei di cortesia, noi, voi e Loro di cortesia. Non esiste la forma io. "
+    "Per una forma inapplicabile usa null. Includi i pronomi clitici per i verbi pronominali."
+)
+
+
+def object_schema(properties):
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(properties),
+        "additionalProperties": False,
+    }
+
+
+def extra_forms_schema():
+    return {
+        "gerundio": {"type": "string"},
+        "participio": {"type": "string"},
+        "imperativo": object_schema({
+            person: {"type": ["string", "null"]} for person in IMPERATIVE_PEOPLE
+        }),
+    }
+
+
+def request_verb_forms(verb, translation, instructions, schema):
     client = OpenAI(api_key=secret("OPENAI_API_KEY"), timeout=45, max_retries=0)
-    schema = {"type":"object","additionalProperties":False,"required":["infinitive","translation","conjugations"],"properties":{"infinitive":{"type":"string"},"translation":{"type":"string"},"conjugations":{"type":"array","minItems":6,"maxItems":6,"items":{"type":"object","additionalProperties":False,"required":["person","presente","passatoProssimo","imperfetto","futuro","condizionale"],"properties":{"person":{"type":"string","enum":PEOPLE},"presente":{"type":"string"},"passatoProssimo":{"type":"string"},"imperfetto":{"type":"string"},"futuro":{"type":"string"},"condizionale":{"type":"string"}}}}}}
-    response = client.responses.create(model=secret("OPENAI_MODEL", "gpt-4.1-mini"), instructions="Conjuga rigurosamente il verbo italiano per io, tu, lui/lei, noi, voi, loro in quest’ordine. Includi presente, passato prossimo con ausiliare e participio, imperfetto, futuro e condizionale.", input=f"Verbo: {verb}\nTraduzione suggerita: {translation or 'non indicata'}", text={"format":{"type":"json_schema","name":"verb","strict":True,"schema":schema}})
-    result = json.loads(response.output_text)
+    response = client.responses.create(
+        model=secret("OPENAI_MODEL", "gpt-4.1-mini"),
+        instructions=instructions,
+        input=f"Verbo: {verb}\nTraduzione suggerita: {translation or 'non indicata'}",
+        text={"format": {"type": "json_schema", "name": "verb", "strict": True, "schema": schema}},
+    )
+    if response.status != "completed" or not response.output_text:
+        raise ValueError("La risposta dell'IA è incompleta.")
+    return json.loads(response.output_text)
+
+
+def generate_verb(verb, translation):
+    string = {"type": "string"}
+    schema = object_schema({
+        "infinitive": string,
+        "translation": string,
+        "conjugations": {
+            "type": "array",
+            "minItems": len(PEOPLE),
+            "maxItems": len(PEOPLE),
+            "items": object_schema({
+                **{field: string for field in CONJUGATION_FIELDS},
+                "person": {"type": "string", "enum": PEOPLE},
+            }),
+        },
+        **extra_forms_schema(),
+    })
+    result = request_verb_forms(
+        verb,
+        translation,
+        "Coniuga il verbo italiano per io, tu, lui/lei, noi, voi, loro in quest'ordine. "
+        "Includi presente, passato prossimo con ausiliare e participio, imperfetto, futuro "
+        "semplice e condizionale presente. " + EXTRA_FORMS_INSTRUCTIONS,
+        schema,
+    )
     if [row["person"] for row in result["conjugations"]] != PEOPLE:
-        raise ValueError("La IA ha devuelto un formato de conjugación inválido.")
-    rows = [HEADERS] + [[r["person"], r["presente"], r["passatoProssimo"], r["imperfetto"], r["futuro"], r["condizionale"]] for r in result["conjugations"]]
-    return result["infinitive"], result["translation"], rows
+        raise ValueError("L'IA ha restituito un ordine delle persone non valido.")
+    rows = [HEADERS] + [
+        [row[field] for field in CONJUGATION_FIELDS] for row in result["conjugations"]
+    ]
+    forms = {key: result[key] for key in extra_forms_schema()}
+    return result["infinitive"], result["translation"], {"rows": rows, **forms}
+
+
+def complete_legacy_conjugation(item, owner_id):
+    rows = item["conjugations"]
+    verb = item["italian"].split(":", 1)[0].strip()
+    forms = request_verb_forms(
+        verb, item["translation"], EXTRA_FORMS_INSTRUCTIONS, object_schema(extra_forms_schema())
+    )
+    updated = {"rows": rows, **forms}
+    with db() as conn:
+        saved = conn.execute(
+            "update study_items set conjugations=%s, updated_at=now() "
+            "where id=%s and owner_id=%s and conjugations=%s::jsonb "
+            "and italian=%s and section='Verbi' returning conjugations",
+            (json.dumps(updated), item["id"], owner_id, json.dumps(rows), item["italian"]),
+        ).fetchone()
+    if saved:
+        return saved["conjugations"]
+    current = get_item(item["id"], owner_id)
+    if current and isinstance(current["conjugations"], dict):
+        return current["conjugations"]
+    raise ValueError("La scheda è cambiata. Riaprila per aggiornare la coniugazione.")
+
 
 def translate_with_ai(text):
     api_key = secret("OPENAI_API_KEY")
@@ -215,8 +301,28 @@ def show_conjugation(item, owner_id):
     st.subheader(item["italian"])
     if item["translation"]:
         st.caption(f"Castellano: {item['translation']}")
-    conjugation_table = pd.DataFrame(item["conjugations"][1:], columns=HEADERS)
+    conjugation = item["conjugations"]
+    rows = conjugation if isinstance(conjugation, list) else conjugation["rows"]
+    conjugation_table = pd.DataFrame(rows[1:], columns=HEADERS)
     st.dataframe(conjugation_table, hide_index=True, use_container_width=True)
+    if isinstance(conjugation, list):
+        try:
+            with st.spinner("Completo la coniugazione…"):
+                conjugation = complete_legacy_conjugation(item, owner_id)
+                item["conjugations"] = conjugation
+        except (ValueError, RuntimeError, OpenAIError, psycopg.Error):
+            st.warning("Non è stato possibile aggiungere le nuove forme. Riapri la scheda per riprovare.")
+
+    if isinstance(conjugation, dict):
+        gerundio, participio = st.columns(2)
+        gerundio.markdown(f"**Gerundio presente** · {conjugation['gerundio']}")
+        participio.markdown(f"**Participio passato** · {conjugation['participio']}")
+        st.markdown("**Imperativo affermativo**")
+        imperative = {
+            label: [conjugation["imperativo"][person] or "—"]
+            for person, label in IMPERATIVE_PEOPLE.items()
+        }
+        st.dataframe(pd.DataFrame(imperative), hide_index=True)
     edit, delete = st.columns(2)
     if edit.button("Modificar", key=f"dialog_edit_{item['id']}"):
         start_edit(item["id"])
