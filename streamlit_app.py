@@ -387,7 +387,7 @@ with st.sidebar:
         st.button("Esci", on_click=st.logout)
     view = st.radio("Navigazione", ["Biblioteca", "Aggiungi contenuto", "Aiuto"], key="view")
     if view == "Biblioteca":
-        section = st.radio("Sezione", SECTIONS)
+        section = st.radio("Sezione", SECTIONS, key="sezione", bind="query-params")
         query = st.text_input("Cerca")
         with st.form("translation_form", clear_on_submit=False, enter_to_submit=False, border=False):
             translation_query = st.text_input(
