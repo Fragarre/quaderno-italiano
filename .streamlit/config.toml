@@ -1,0 +1,4 @@
+[client]
+# Oculta controles de desarrollo (rerun, deploy, caché) para los visitantes.
+# La administración sigue disponible para la propietaria desde share.streamlit.io.
+toolbarMode = "viewer"
