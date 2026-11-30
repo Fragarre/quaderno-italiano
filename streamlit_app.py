@@ -177,7 +177,7 @@ with st.sidebar:
         query = st.text_input("Cerca")
         with st.form("translation_form", clear_on_submit=False, enter_to_submit=False, border=False):
             translation_query = st.text_input(
-                "Palabra o expresión a traducir",
+                "Parola o espressione da tradurre",
                 placeholder="Ej.: avere voglia di",
             )
             translate = st.form_submit_button("Traducir con IA", use_container_width=True)
