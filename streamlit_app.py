@@ -86,9 +86,13 @@ left, right = st.columns([1, 2])
 with left:
     st.subheader(section)
     if not items: st.info("Ancora nessun appunto in questa sezione.")
-    for item in items:
-        if st.button(item["italian"], key=str(item["id"])):
-            st.session_state.selected = item["id"]
+    with st.container(height=680, border=False):
+        for item in items:
+            word_column, translation_column = st.columns([3, 2])
+            if word_column.button(item["italian"], key=str(item["id"]), use_container_width=True):
+                st.session_state.selected = item["id"]
+            if item["translation"]:
+                translation_column.caption(item["translation"])
 selected = next((item for item in items if item["id"] == st.session_state.get("selected")), items[0] if items else None)
 with right:
     if selected:
