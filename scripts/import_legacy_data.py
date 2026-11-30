@@ -4,6 +4,7 @@ from pathlib import Path
 import psycopg
 
 ROOT = Path(__file__).resolve().parents[1]
+VERB_TRANSLATIONS = {"Parlare: coniugazione completa":"hablar", "Potere: coniugazione completa":"poder", "Porre: coniugazione completa":"poner", "Salire: coniugazione completa":"subir", "Essere: coniugazione completa":"ser / estar", "Avere: coniugazione completa":"haber / tener", "Andare: coniugazione completa":"ir", "Fare: coniugazione completa":"hacer", "Venire: coniugazione completa":"venir", "Volere: coniugazione completa":"querer", "Dovere: coniugazione completa":"deber"}
 def plain(value):
     value = re.sub(r"<(?:br|/p|/li|/h[1-6])[^>]*>", "\n", value, flags=re.I)
     value = re.sub(r"<[^>]+>", "", value)
@@ -19,7 +20,7 @@ def main():
     with psycopg.connect(config["DATABASE_URL"]) as conn:
         for card in data["grammar"]: added += insert_if_missing(conn, "Grammatica", card["title"], note=plain(card["body"]))
         for card in data["verbs"]:
-            added += insert_if_missing(conn, "Verbi", card["title"], note=plain(card["body"]) if "body" in card else None, conjugations=card.get("rows"))
+            added += insert_if_missing(conn, "Verbi", card["title"], translation=VERB_TRANSLATIONS.get(card["title"]), note=plain(card["body"]) if "body" in card else None, conjugations=card.get("rows"))
         for card in data["vocab"]:
             for italian, translation in card["rows"][1:]: added += insert_if_missing(conn, "Vocabolario", italian, translation)
         for card in data["expressions"]:

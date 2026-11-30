@@ -96,12 +96,12 @@ with left:
     for item in items[start:start + page_size]:
         with st.popover(item["italian"], use_container_width=True):
             st.markdown(f"**Italiano:** {item['italian']}")
-            st.markdown(f"**Castellano:** {item['translation'] or '—'}")
+            if item["translation"]:
+                st.markdown(f"**Castellano:** {item['translation']}")
             if item["note"]:
                 st.caption(item["note"])
-            if st.button("Apri scheda completa", key=f"open_{item['id']}"):
-                st.session_state.selected = item["id"]
-                st.rerun()
+            if item["conjugations"]:
+                st.dataframe(item["conjugations"][1:], column_config={header: header for header in HEADERS}, hide_index=True, use_container_width=True)
     if total_pages > 1:
         previous, indicator, following = st.columns([1, 2, 1])
         if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
