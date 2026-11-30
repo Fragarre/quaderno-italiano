@@ -105,6 +105,54 @@ def generate_verb(verb, translation):
     rows = [HEADERS] + [[r["person"], r["presente"], r["passatoProssimo"], r["imperfetto"], r["futuro"], r["condizionale"]] for r in result["conjugations"]]
     return result["infinitive"], result["translation"], rows
 
+def translate_with_ai(text):
+    api_key = secret("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("Falta OPENAI_API_KEY en los Secrets.")
+    schema = {
+        "type": "object", "additionalProperties": False,
+        "required": ["from_language", "to_language", "senses", "examples"],
+        "properties": {
+            "from_language": {"type": "string", "enum": ["Italiano", "Castellano"]},
+            "to_language": {"type": "string", "enum": ["Italiano", "Castellano"]},
+            "senses": {
+                "type": "array", "minItems": 1, "maxItems": 4,
+                "items": {
+                    "type": "object", "additionalProperties": False,
+                    "required": ["translation", "context"],
+                    "properties": {
+                        "translation": {"type": "string"},
+                        "context": {"type": "string"},
+                    },
+                },
+            },
+            "examples": {
+                "type": "array", "minItems": 2, "maxItems": 3,
+                "items": {
+                    "type": "object", "additionalProperties": False,
+                    "required": ["source", "translation"],
+                    "properties": {
+                        "source": {"type": "string"},
+                        "translation": {"type": "string"},
+                    },
+                },
+            },
+        },
+    }
+    client = OpenAI(api_key=api_key, timeout=30, max_retries=0)
+    response = client.responses.create(
+        model=secret("OPENAI_MODEL", "gpt-4.1-mini"),
+        instructions=(
+            "Detecta si el texto está en italiano o castellano y tradúcelo al otro idioma. "
+            "Devuelve de una a cuatro acepciones frecuentes, ordenadas por uso, con un contexto breve. "
+            "Después propone dos o tres expresiones naturales y cotidianas que contengan o usen el término. "
+            "No inventes significados; si el texto es ambiguo, explica la ambigüedad con concisión."
+        ),
+        input=text,
+        text={"format": {"type": "json_schema", "name": "translation", "strict": True, "schema": schema}},
+    )
+    return json.loads(response.output_text)
+
 @st.dialog("Coniugazione completa", width="large")
 def show_conjugation(item):
     st.subheader(item["italian"])
@@ -127,6 +175,28 @@ with st.sidebar:
     if view == "Biblioteca":
         section = st.radio("Sezione", SECTIONS)
         query = st.text_input("Cerca")
+        with st.form("translation_form", clear_on_submit=False):
+            translation_query = st.text_input("Traduci con IA", placeholder="Es.: avere voglia di")
+            translate = st.form_submit_button("Traduci")
+        if translate:
+            if not translation_query.strip():
+                st.warning("Scrivi una parola o un'espressione da tradurre.")
+            else:
+                try:
+                    with st.spinner("Traduco…"):
+                        st.session_state.translation_result = translate_with_ai(translation_query.strip())
+                except Exception as error:
+                    st.error(f"Non è stato possibile tradurre: {error}")
+        if st.session_state.get("translation_result"):
+            result = st.session_state.translation_result
+            with st.expander("Risultato della traduzione", expanded=True):
+                st.caption(f"{result['from_language']} → {result['to_language']}")
+                st.markdown("**Significati frequenti**")
+                for sense in result["senses"]:
+                    st.markdown(f"- **{sense['translation']}** — {sense['context']}")
+                st.markdown("**Espressioni di esempio**")
+                for example in result["examples"]:
+                    st.markdown(f"- *{example['source']}*  \n  {example['translation']}")
     else:
         editing_for_default = get_item(st.session_state["editing_id"], owner_id) if st.session_state.get("editing_id") else None
         default_section = editing_for_default["section"] if editing_for_default else "Grammatica"
