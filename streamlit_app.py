@@ -1,5 +1,4 @@
 import json
-import hmac
 from contextlib import contextmanager
 
 import streamlit as st
@@ -48,6 +47,14 @@ def delete_item(item_id):
     with db() as conn:
         conn.execute("delete from study_items where id=%s", (item_id,))
 
+def get_item(item_id):
+    with db() as conn:
+        return conn.execute("select * from study_items where id=%s", (item_id,)).fetchone()
+
+def start_edit(item_id):
+    st.session_state.editing_id = item_id
+    st.session_state.view = "Aggiungi contenuto"
+
 def generate_verb(verb, translation):
     client = OpenAI(api_key=secret("OPENAI_API_KEY"), timeout=45, max_retries=0)
     schema = {"type":"object","additionalProperties":False,"required":["infinitive","translation","conjugations"],"properties":{"infinitive":{"type":"string"},"translation":{"type":"string"},"conjugations":{"type":"array","minItems":6,"maxItems":6,"items":{"type":"object","additionalProperties":False,"required":["person","presente","passatoProssimo","imperfetto","futuro","condizionale"],"properties":{"person":{"type":"string","enum":PEOPLE},"presente":{"type":"string"},"passatoProssimo":{"type":"string"},"imperfetto":{"type":"string"},"futuro":{"type":"string"},"condizionale":{"type":"string"}}}}}}
@@ -60,21 +67,40 @@ def generate_verb(verb, translation):
 
 st.title("Quaderno d’italiano")
 st.caption("Regole, verbi, vocabolario ed espressioni in una biblioteca personale.")
-password = secret("APP_PASSWORD")
 with st.sidebar:
-    section = st.radio("Sezione", SECTIONS)
-    query = st.text_input("Cerca")
-    if password:
-        entered_password = st.text_input("Password per modificare", type="password")
-        if st.button("Accedi alla modifica", use_container_width=True):
-            st.session_state.can_edit = hmac.compare_digest(entered_password, str(password))
-            if not st.session_state.can_edit:
-                st.error("Password non corretta.")
-        can_edit = st.session_state.get("can_edit", False)
-        if can_edit:
-            st.success("Modalità modifica attiva.")
+    view = st.radio("Navigazione", ["Biblioteca", "Aggiungi contenuto"], key="view")
+    if view == "Biblioteca":
+        section = st.radio("Sezione", SECTIONS)
+        query = st.text_input("Cerca")
     else:
-        can_edit = True
+        editing_for_default = get_item(st.session_state["editing_id"]) if st.session_state.get("editing_id") else None
+        default_section = editing_for_default["section"] if editing_for_default else "Grammatica"
+        section = st.selectbox("Tipo di contenuto", SECTIONS, index=SECTIONS.index(default_section))
+        query = ""
+
+if view == "Aggiungi contenuto":
+    editing = get_item(st.session_state["editing_id"]) if st.session_state.get("editing_id") else None
+    st.subheader("Modifica contenuto" if editing else "Aggiungi contenuto")
+    hints = {"Grammatica":"Titolo della regola", "Verbi":"Verbo all’infinito", "Vocabolario":"Parola in italiano", "Espressioni":"Espressione in italiano"}
+    with st.form("item_form"):
+        italian = st.text_input(hints[section], value=editing["italian"] if editing else "")
+        translation = st.text_input("Traducción al castellano", value=(editing["translation"] or "") if editing else "")
+        note_label = "Regola, spiegazione o esempio" if section == "Grammatica" else "Nota o ejemplo (opcional)"
+        note = st.text_area(note_label, value=(editing["note"] or "") if editing else "")
+        action = st.form_submit_button("Genera con IA e salva" if section == "Verbi" else "Salva")
+    if action:
+        if not italian.strip(): st.error("Inserisci il testo in italiano.")
+        elif section == "Verbi":
+            with st.spinner("Genero la coniugazione…"):
+                infinitive, translated, rows = generate_verb(italian, translation)
+                save_item(section, infinitive, translated, note, rows, editing["id"] if editing else None)
+                st.session_state.pop("editing_id", None); st.success("Verbo salvato.")
+        else:
+            save_item(section, italian, translation, note, item_id=editing["id"] if editing else None)
+            st.session_state.pop("editing_id", None); st.success("Contenuto salvato.")
+    if editing and st.button("Elimina contenuto", type="secondary"):
+        delete_item(editing["id"]); st.session_state.pop("editing_id", None); st.rerun()
+    st.stop()
 
 try:
     items = list_items(section, query)
@@ -98,9 +124,7 @@ for index, item in enumerate(items[start:start + page_size]):
             if item["translation"]: st.markdown(f"**Castellano:** {item['translation']}")
             if item["note"]: st.caption(item["note"])
             if item["conjugations"]: st.dataframe(item["conjugations"][1:], column_config={header: header for header in HEADERS}, hide_index=True, use_container_width=True)
-            if can_edit and st.button("Modificar", key=f"edit_{item['id']}"):
-                st.session_state.editing_id = item["id"]
-                st.rerun()
+            st.button("Modificar", key=f"edit_{item['id']}", on_click=start_edit, args=(item["id"],))
 if total_pages > 1:
     previous, indicator, following = st.columns([1, 2, 1])
     if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
@@ -108,23 +132,3 @@ if total_pages > 1:
     indicator.caption(f"Pagina {current_page + 1} / {total_pages}")
     if following.button("→", disabled=current_page >= total_pages - 1, key=f"following_{page_key}"):
         st.session_state[page_key] = current_page + 1; st.rerun()
-editing = next((item for item in items if item["id"] == st.session_state.get("editing_id")), None)
-if can_edit:
-    with st.expander("Aggiungi un appunto" if not editing else "Modifica appunto", expanded=bool(editing)):
-        with st.form("item_form"):
-            italian = st.text_input("Italiano", value=editing["italian"] if editing else "")
-            translation = st.text_input("Traducción al castellano", value=(editing["translation"] or "") if editing else "")
-            note = st.text_area("Nota", value=(editing["note"] or "") if editing else "")
-            action = st.form_submit_button("Genera con IA e salva" if section == "Verbi" else "Salva")
-        if action:
-            if not italian.strip(): st.error("Inserisci il testo in italiano.")
-            elif section == "Verbi":
-                with st.spinner("Genero la coniugazione…"):
-                    infinitive, translated, rows = generate_verb(italian, translation)
-                    save_item(section, infinitive, translated, note, rows, editing["id"] if editing else None); st.session_state.pop("editing_id", None); st.rerun()
-            else:
-                save_item(section, italian, translation, note, item_id=editing["id"] if editing else None); st.session_state.pop("editing_id", None); st.rerun()
-        if editing and st.button("Elimina appunto", type="secondary"):
-            delete_item(editing["id"]); st.session_state.pop("editing_id", None); st.rerun()
-else:
-    st.caption("Introduce la contraseña en la barra lateral para añadir o modificar apuntes.")
