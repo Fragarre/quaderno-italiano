@@ -175,9 +175,12 @@ with st.sidebar:
     if view == "Biblioteca":
         section = st.radio("Sezione", SECTIONS)
         query = st.text_input("Cerca")
-        with st.form("translation_form", clear_on_submit=False):
-            translation_query = st.text_input("Traduci con IA", placeholder="Es.: avere voglia di")
-            translate = st.form_submit_button("Traduci")
+        with st.form("translation_form", clear_on_submit=False, enter_to_submit=False, border=False):
+            translation_query = st.text_input(
+                "Palabra o expresión a traducir",
+                placeholder="Ej.: avere voglia di",
+            )
+            translate = st.form_submit_button("Traducir con IA", use_container_width=True)
         if translate:
             if not translation_query.strip():
                 st.warning("Scrivi una parola o un'espressione da tradurre.")
@@ -185,18 +188,9 @@ with st.sidebar:
                 try:
                     with st.spinner("Traduco…"):
                         st.session_state.translation_result = translate_with_ai(translation_query.strip())
+                        st.session_state.translation_source = translation_query.strip()
                 except Exception as error:
                     st.error(f"Non è stato possibile tradurre: {error}")
-        if st.session_state.get("translation_result"):
-            result = st.session_state.translation_result
-            with st.expander("Risultato della traduzione", expanded=True):
-                st.caption(f"{result['from_language']} → {result['to_language']}")
-                st.markdown("**Significati frequenti**")
-                for sense in result["senses"]:
-                    st.markdown(f"- **{sense['translation']}** — {sense['context']}")
-                st.markdown("**Espressioni di esempio**")
-                for example in result["examples"]:
-                    st.markdown(f"- *{example['source']}*  \n  {example['translation']}")
     else:
         editing_for_default = get_item(st.session_state["editing_id"], owner_id) if st.session_state.get("editing_id") else None
         default_section = editing_for_default["section"] if editing_for_default else "Grammatica"
@@ -232,6 +226,26 @@ try:
 except Exception as error:
     st.error(f"La base de datos no está configurada o no responde: {error}")
     st.stop()
+
+if st.session_state.get("translation_result"):
+    result = st.session_state.translation_result
+    with st.container(border=True):
+        translation_title, close_translation = st.columns([6, 1])
+        translation_title.subheader("Traducción con IA")
+        if close_translation.button("Cerrar", key="clear_translation"):
+            st.session_state.pop("translation_result", None)
+            st.session_state.pop("translation_source", None)
+            st.rerun()
+        source = st.session_state.get("translation_source", "")
+        if source:
+            st.markdown(f"**{source}**")
+        st.caption(f"{result['from_language']} → {result['to_language']}")
+        st.markdown("**Significados frecuentes**")
+        for sense in result["senses"]:
+            st.markdown(f"- **{sense['translation']}** — {sense['context']}")
+        st.markdown("**Expresiones de ejemplo**")
+        for example in result["examples"]:
+            st.markdown(f"- *{example['source']}*  \n  {example['translation']}")
 
 st.subheader(section)
 if not items: st.info("Ancora nessun appunto in questa sezione.")
