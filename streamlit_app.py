@@ -3,7 +3,7 @@ from contextlib import contextmanager
 
 import streamlit as st
 from openai import OpenAI
-from psycopg_pool import ConnectionPool
+import psycopg
 from psycopg.rows import dict_row
 
 st.set_page_config(page_title="Quaderno d’italiano", page_icon="🇮🇹", layout="wide")
@@ -14,16 +14,12 @@ HEADERS = ["Persona", "Presente", "Passato prossimo", "Imperfetto", "Futuro", "C
 def secret(name, default=None):
     return st.secrets.get(name, default)
 
-@st.cache_resource
-def db_pool(url):
-    return ConnectionPool(conninfo=url, kwargs={"autocommit": True, "row_factory": dict_row})
-
 @contextmanager
 def db():
     url = secret("DATABASE_URL")
     if not url:
         raise RuntimeError("Falta DATABASE_URL en los Secrets.")
-    with db_pool(url).connection() as conn:
+    with psycopg.connect(url, autocommit=True, row_factory=dict_row, connect_timeout=10) as conn:
         yield conn
 
 def list_items(section, query):
