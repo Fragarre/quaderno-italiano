@@ -1,6 +1,7 @@
 import json
 from contextlib import contextmanager
 
+import pandas as pd
 import streamlit as st
 from openai import OpenAI
 import psycopg
@@ -161,7 +162,9 @@ for index, item in enumerate(items[start:start + page_size]):
             st.markdown(f"**Italiano:** {item['italian']}")
             if item["translation"]: st.markdown(f"**Castellano:** {item['translation']}")
             if item["note"]: st.caption(item["note"])
-            if item["conjugations"]: st.dataframe(item["conjugations"][1:], column_config={header: header for header in HEADERS}, hide_index=True, use_container_width=True)
+            if item["conjugations"]:
+                conjugation_table = pd.DataFrame(item["conjugations"][1:], columns=HEADERS)
+                st.dataframe(conjugation_table, hide_index=True, use_container_width=True)
             st.button("Modificar", key=f"edit_{item['id']}", on_click=start_edit, args=(item["id"],))
 if total_pages > 1:
     previous, indicator, following = st.columns([1, 2, 1])
