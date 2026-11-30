@@ -202,16 +202,45 @@ def translate_with_ai(text):
     )
     return json.loads(response.output_text)
 
+def render_delete_action(column, item, owner_id):
+    item_id = item["id"]
+    pending_key = "pending_delete_id"
+    column.button(
+        "Eliminar",
+        key=f"delete_{item_id}",
+        on_click=st.session_state.update,
+        kwargs={pending_key: item_id},
+    )
+    if st.session_state.get(pending_key) != item_id:
+        return
+
+    st.warning("¿Eliminar esta ficha?")
+    confirm, cancel = st.columns(2)
+    if confirm.button("Confirmar", key=f"confirm_delete_{item_id}"):
+        delete_item(item_id, owner_id)
+        st.session_state.pop(pending_key, None)
+        st.toast("Ficha eliminada.")
+        st.rerun()
+    cancel.button(
+        "Cancelar",
+        key=f"cancel_delete_{item_id}",
+        on_click=st.session_state.pop,
+        args=(pending_key, None),
+    )
+
+
 @st.dialog("Coniugazione completa", width="large")
-def show_conjugation(item):
+def show_conjugation(item, owner_id):
     st.subheader(item["italian"])
     if item["translation"]:
         st.caption(f"Castellano: {item['translation']}")
     conjugation_table = pd.DataFrame(item["conjugations"][1:], columns=HEADERS)
     st.dataframe(conjugation_table, hide_index=True, use_container_width=True)
-    if st.button("Modificar", key=f"dialog_edit_{item['id']}"):
+    edit, delete = st.columns(2)
+    if edit.button("Modificar", key=f"dialog_edit_{item['id']}"):
         start_edit(item["id"])
         st.rerun()
+    render_delete_action(delete, item, owner_id)
 
 def render_help():
     st.header("Guida all'uso")
@@ -239,7 +268,7 @@ def render_help():
             "- Apri **Aggiungi contenuto** e scegli il tipo di appunto.  \n"
             "- Completa il testo italiano, la traduzione e una nota se ti serve.  \n"
             "- Per un verbo, scrivi l'infinito e premi **Genera con IA e salva** per creare la coniugazione.  \n"
-            "- Per modificare una scheda, aprile e premi **Modificar**. Puoi eliminarla dalla schermata di modifica."
+            "- Per modificare una scheda, aprile e premi **Modificar**. Per cancellarla, premi **Eliminar** e conferma."
         )
     with st.expander("Consigli di studio"):
         st.markdown(
@@ -362,13 +391,15 @@ for index, item in enumerate(items[start:start + page_size]):
     with cards[index % 3]:
         if item["conjugations"]:
             if st.button(item["italian"], key=f"conjugation_{item['id']}", use_container_width=True):
-                show_conjugation(item)
+                show_conjugation(item, owner_id)
         else:
             with st.popover(item["italian"], use_container_width=True):
                 st.markdown(f"**Italiano:** {item['italian']}")
                 if item["translation"]: st.markdown(f"**Castellano:** {item['translation']}")
                 if item["note"]: st.caption(item["note"])
-                st.button("Modificar", key=f"edit_{item['id']}", on_click=start_edit, args=(item["id"],))
+                edit, delete = st.columns(2)
+                edit.button("Modificar", key=f"edit_{item['id']}", on_click=start_edit, args=(item["id"],))
+                render_delete_action(delete, item, owner_id)
 if total_pages > 1:
     previous, indicator, following = st.columns([1, 2, 1])
     if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
