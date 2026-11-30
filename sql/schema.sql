@@ -11,3 +11,10 @@ create table if not exists study_items (
 );
 create index if not exists study_items_section_italian_idx on study_items (section, italian);
 create index if not exists study_items_owner_section_idx on study_items (owner_id, section, italian);
+
+create table if not exists library_profiles (
+  owner_id text primary key,
+  is_template boolean not null default false,
+  initialized_at timestamptz,
+  created_at timestamptz not null default now()
+);

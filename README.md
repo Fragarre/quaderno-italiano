@@ -21,6 +21,8 @@ En Streamlit Community Cloud selecciona `streamlit_app.py` como entrypoint y cop
 
 La aplicación puede utilizar Google para iniciar sesión. Los apuntes se guardan en la misma base Neon, pero cada consulta y cambio queda limitado al identificador de Google del usuario: nadie ve ni puede modificar los apuntes de otra persona.
 
+Al entrar por primera vez, una biblioteca vacía recibe una copia de la biblioteca inicial de la administradora. Esa copia es única e independiente: las modificaciones posteriores de cada usuario no se sincronizan con la plantilla ni con otros usuarios.
+
 Por compatibilidad, la función queda desactivada mientras `AUTH_ENABLED = false`. Actívala cuando hayas configurado un cliente OAuth de Google:
 
 1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials), crea un cliente OAuth de tipo **Aplicación web**. En sus *Authorized redirect URIs* añade exactamente `https://TU-APP.streamlit.app/oauth2callback`.

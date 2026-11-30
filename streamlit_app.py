@@ -26,6 +26,7 @@ def current_owner_id():
     keep working until the OAuth secrets have been configured.
     """
     if not auth_enabled():
+        st.session_state.is_administrator = False
         return LEGACY_OWNER
 
     if not st.user.is_logged_in:
@@ -42,10 +43,12 @@ def current_owner_id():
     owner_id = f"{issuer}|{subject}"
     admin_email = str(secret("ADMIN_EMAIL", "")).strip().casefold()
     user_email = str(st.user.get("email", "")).strip().casefold()
+    is_administrator = bool(admin_email and user_email == admin_email)
+    st.session_state.is_administrator = is_administrator
     # The designated administrator receives the existing single-user notes on
     # their first login. Repeating this update is harmless and never touches
     # another user's data.
-    if admin_email and user_email == admin_email:
+    if is_administrator:
         with db() as conn:
             conn.execute(
                 "update study_items set owner_id=%s where owner_id=%s",
@@ -60,6 +63,52 @@ def db():
         raise RuntimeError("Falta DATABASE_URL en los Secrets.")
     with psycopg.connect(url, autocommit=True, row_factory=dict_row, connect_timeout=10) as conn:
         yield conn
+
+def prepare_initial_library(owner_id, is_administrator):
+    """Copy the administrator's template once into an empty new library."""
+    if not auth_enabled():
+        return 0
+    with db() as conn:
+        if is_administrator:
+            conn.execute("update library_profiles set is_template=false where owner_id<>%s and is_template", (owner_id,))
+            conn.execute(
+                "insert into library_profiles (owner_id, is_template) values (%s, true) "
+                "on conflict (owner_id) do update set is_template=true",
+                (owner_id,),
+            )
+            return 0
+
+        conn.execute(
+            "insert into library_profiles (owner_id) values (%s) on conflict (owner_id) do nothing",
+            (owner_id,),
+        )
+        profile = conn.execute(
+            "select initialized_at from library_profiles where owner_id=%s", (owner_id,)
+        ).fetchone()
+        if profile["initialized_at"]:
+            return 0
+
+        template = conn.execute(
+            "select owner_id from library_profiles where is_template=true limit 1"
+        ).fetchone()
+        if not template:
+            return 0
+
+        existing = conn.execute(
+            "select count(*) as total from study_items where owner_id=%s", (owner_id,)
+        ).fetchone()["total"]
+        copied = 0
+        if existing == 0:
+            copied = conn.execute(
+                "insert into study_items (owner_id, section, italian, translation, note, conjugations) "
+                "select %s, section, italian, translation, note, conjugations "
+                "from study_items where owner_id=%s",
+                (owner_id, template["owner_id"]),
+            ).rowcount
+        conn.execute(
+            "update library_profiles set initialized_at=now() where owner_id=%s", (owner_id,)
+        )
+        return copied
 
 def list_items(section, query, owner_id):
     sql = "select * from study_items where section=%s and owner_id=%s"
@@ -167,6 +216,15 @@ def show_conjugation(item):
 st.title("Quaderno d’italiano")
 st.caption("Regole, verbi, vocabolario ed espressioni in una biblioteca personale.")
 owner_id = current_owner_id()
+try:
+    initial_items_copied = prepare_initial_library(
+        owner_id, st.session_state.get("is_administrator", False)
+    )
+except Exception as error:
+    st.error(f"Non è stato possibile preparare la biblioteca iniziale: {error}")
+    st.stop()
+if initial_items_copied:
+    st.success(f"Biblioteca iniziale preparata: {initial_items_copied} appunti copiati.")
 with st.sidebar:
     if auth_enabled():
         st.caption(f"Utente: {st.user.get('email', 'Google')}")
