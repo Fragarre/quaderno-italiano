@@ -214,43 +214,43 @@ def show_conjugation(item):
         st.rerun()
 
 def render_help():
-    st.header("Guía de uso")
-    st.caption("Todo lo que necesitas para consultar y ampliar tu cuaderno personal de italiano.")
-    with st.expander("Primer acceso", expanded=True):
+    st.header("Guida all'uso")
+    st.caption("Tutto ciò che ti serve per consultare e ampliare il tuo quaderno personale di italiano.")
+    with st.expander("Primo accesso", expanded=True):
         st.markdown(
-            "1. Entra con tu cuenta de Google mediante **Accedi con Google**.  \n"
-            "2. En el primer acceso se prepara automáticamente tu biblioteca inicial.  \n"
-            "3. Tus cambios son privados: no modifican el cuaderno de la administradora ni el de otros usuarios."
+            "1. Accedi con il tuo account Google tramite **Accedi con Google**.  \n"
+            "2. Al primo accesso viene preparata automaticamente la tua biblioteca iniziale.  \n"
+            "3. Le tue modifiche sono private: non cambiano il quaderno dell'amministratrice né quello di altri utenti."
         )
-    with st.expander("Consultar la biblioteca"):
+    with st.expander("Consultare la biblioteca"):
         st.markdown(
-            "- Elige **Grammatica**, **Verbi**, **Vocabolario** o **Espressioni** en la barra lateral.  \n"
-            "- Usa **Cerca** para buscar por italiano, traducción al castellano o nota.  \n"
-            "- Pulsa una ficha para abrirla. En **Verbi**, pulsa el nombre del verbo para ver la conjugación completa."
+            "- Scegli **Grammatica**, **Verbi**, **Vocabolario** o **Espressioni** nella barra laterale.  \n"
+            "- Usa **Cerca** per cercare in italiano, nella traduzione in castigliano o nelle note.  \n"
+            "- Premi una scheda per aprirla. In **Verbi**, premi il nome del verbo per vedere la coniugazione completa."
         )
-    with st.expander("Traducir con IA"):
+    with st.expander("Tradurre con IA"):
         st.markdown(
-            "Debajo de **Cerca**, escribe una palabra o expresión en **Parola o espressione da tradurre** "
-            "y pulsa **Traducir con IA**. Verás los significados frecuentes y expresiones de ejemplo en la zona principal. "
-            "La consulta no se guarda automáticamente."
+            "Sotto **Cerca**, scrivi una parola o un'espressione in **Parola o espressione da tradurre** "
+            "e premi **Traducir con IA**. Vedrai i significati più frequenti e alcune espressioni di esempio nell'area principale. "
+            "La ricerca non viene salvata automaticamente."
         )
-    with st.expander("Añadir y modificar contenido"):
+    with st.expander("Aggiungere e modificare contenuti"):
         st.markdown(
-            "- Abre **Aggiungi contenuto** y elige el tipo de apunte.  \n"
-            "- Completa el texto italiano, la traducción y una nota si la necesitas.  \n"
-            "- Para un verbo, escribe el infinitivo y pulsa **Genera con IA e salva** para crear su conjugación.  \n"
-            "- Para editar una ficha, ábrela y pulsa **Modificar**. Puedes eliminarla desde la pantalla de edición."
+            "- Apri **Aggiungi contenuto** e scegli il tipo di appunto.  \n"
+            "- Completa il testo italiano, la traduzione e una nota se ti serve.  \n"
+            "- Per un verbo, scrivi l'infinito e premi **Genera con IA e salva** per creare la coniugazione.  \n"
+            "- Per modificare una scheda, aprile e premi **Modificar**. Puoi eliminarla dalla schermata di modifica."
         )
-    with st.expander("Consejos de estudio"):
+    with st.expander("Consigli di studio"):
         st.markdown(
-            "- Busca primero si el contenido ya existe.  \n"
-            "- Guarda frases y notas que realmente usarías; el contexto ayuda a memorizar.  \n"
-            "- Usa las conjugaciones completas antes de añadir apuntes separados para cada tiempo verbal."
+            "- Cerca prima se il contenuto esiste già.  \n"
+            "- Salva frasi e note che useresti davvero: il contesto aiuta a ricordare.  \n"
+            "- Consulta le coniugazioni complete prima di aggiungere appunti separati per ogni tempo verbale."
         )
-    with st.expander("Si algo no funciona"):
+    with st.expander("Se qualcosa non funziona"):
         st.markdown(
-            "Si la biblioteca inicial no aparece, recarga la página o cierra sesión y vuelve a entrar con la cuenta de Google autorizada. "
-            "Si el problema continúa, contacta con la administradora."
+            "Se la biblioteca iniziale non appare, ricarica la pagina oppure esci e accedi di nuovo con l'account Google autorizzato. "
+            "Se il problema continua, contatta l'amministratrice."
         )
 
 st.title("Quaderno d’italiano")
@@ -269,7 +269,7 @@ with st.sidebar:
     if auth_enabled():
         st.caption(f"Utente: {st.user.get('email', 'Google')}")
         st.button("Esci", on_click=st.logout)
-    view = st.radio("Navigazione", ["Biblioteca", "Aggiungi contenuto", "Ayuda"], key="view")
+    view = st.radio("Navigazione", ["Biblioteca", "Aggiungi contenuto", "Aiuto"], key="view")
     if view == "Biblioteca":
         section = st.radio("Sezione", SECTIONS)
         query = st.text_input("Cerca")
@@ -295,7 +295,7 @@ with st.sidebar:
         section = st.selectbox("Tipo di contenuto", SECTIONS, index=SECTIONS.index(default_section))
         query = ""
 
-if view == "Ayuda":
+if view == "Aiuto":
     render_help()
     st.stop()
 
