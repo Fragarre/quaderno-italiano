@@ -10,9 +10,47 @@ st.set_page_config(page_title="Quaderno d’italiano", page_icon="🇮🇹", lay
 SECTIONS = ["Grammatica", "Verbi", "Vocabolario", "Espressioni"]
 PEOPLE = ["io", "tu", "lui/lei", "noi", "voi", "loro"]
 HEADERS = ["Persona", "Presente", "Passato prossimo", "Imperfetto", "Futuro", "Condizionale"]
+LEGACY_OWNER = "legacy-single-user"
 
 def secret(name, default=None):
     return st.secrets.get(name, default)
+
+def auth_enabled():
+    return bool(secret("AUTH_ENABLED", False))
+
+def current_owner_id():
+    """Return the private database namespace for the current visitor.
+
+    Authentication remains opt-in so existing local and Streamlit deployments
+    keep working until the OAuth secrets have been configured.
+    """
+    if not auth_enabled():
+        return LEGACY_OWNER
+
+    if not st.user.is_logged_in:
+        st.info("Accedi con Google per consultare il tuo quaderno personale.")
+        st.button("Accedi con Google", on_click=st.login, type="primary")
+        st.stop()
+
+    issuer = st.user.get("iss", "")
+    subject = st.user.get("sub", "")
+    if not issuer or not subject:
+        st.error("Google non ha fornito un identificatore utente valido.")
+        st.stop()
+
+    owner_id = f"{issuer}|{subject}"
+    admin_email = str(secret("ADMIN_EMAIL", "")).strip().casefold()
+    user_email = str(st.user.get("email", "")).strip().casefold()
+    # The designated administrator receives the existing single-user notes on
+    # their first login. Repeating this update is harmless and never touches
+    # another user's data.
+    if admin_email and user_email == admin_email:
+        with db() as conn:
+            conn.execute(
+                "update study_items set owner_id=%s where owner_id=%s",
+                (owner_id, LEGACY_OWNER),
+            )
+    return owner_id
 
 @contextmanager
 def db():
@@ -22,9 +60,9 @@ def db():
     with psycopg.connect(url, autocommit=True, row_factory=dict_row, connect_timeout=10) as conn:
         yield conn
 
-def list_items(section, query):
-    sql = "select * from study_items where section=%s"
-    params = [section]
+def list_items(section, query, owner_id):
+    sql = "select * from study_items where section=%s and owner_id=%s"
+    params = [section, owner_id]
     if query:
         sql += " and (italian ilike %s or coalesce(translation,'') ilike %s or coalesce(note,'') ilike %s)"
         params += [f"%{query}%"] * 3
@@ -32,20 +70,20 @@ def list_items(section, query):
     with db() as conn:
         return conn.execute(sql, params).fetchall()
 
-def save_item(section, italian, translation, note, conjugations=None, item_id=None):
+def save_item(section, italian, translation, note, owner_id, conjugations=None, item_id=None):
     with db() as conn:
         if item_id:
-            conn.execute("update study_items set section=%s, italian=%s, translation=%s, note=%s, conjugations=%s, updated_at=now() where id=%s", (section, italian, translation or None, note or None, json.dumps(conjugations) if conjugations else None, item_id))
+            conn.execute("update study_items set section=%s, italian=%s, translation=%s, note=%s, conjugations=%s, updated_at=now() where id=%s and owner_id=%s", (section, italian, translation or None, note or None, json.dumps(conjugations) if conjugations else None, item_id, owner_id))
         else:
-            conn.execute("insert into study_items (section, italian, translation, note, conjugations) values (%s,%s,%s,%s,%s)", (section, italian, translation or None, note or None, json.dumps(conjugations) if conjugations else None))
+            conn.execute("insert into study_items (owner_id, section, italian, translation, note, conjugations) values (%s,%s,%s,%s,%s,%s)", (owner_id, section, italian, translation or None, note or None, json.dumps(conjugations) if conjugations else None))
 
-def delete_item(item_id):
+def delete_item(item_id, owner_id):
     with db() as conn:
-        conn.execute("delete from study_items where id=%s", (item_id,))
+        conn.execute("delete from study_items where id=%s and owner_id=%s", (item_id, owner_id))
 
-def get_item(item_id):
+def get_item(item_id, owner_id):
     with db() as conn:
-        return conn.execute("select * from study_items where id=%s", (item_id,)).fetchone()
+        return conn.execute("select * from study_items where id=%s and owner_id=%s", (item_id, owner_id)).fetchone()
 
 def start_edit(item_id):
     st.session_state.editing_id = item_id
@@ -63,19 +101,23 @@ def generate_verb(verb, translation):
 
 st.title("Quaderno d’italiano")
 st.caption("Regole, verbi, vocabolario ed espressioni in una biblioteca personale.")
+owner_id = current_owner_id()
 with st.sidebar:
+    if auth_enabled():
+        st.caption(f"Utente: {st.user.get('email', 'Google')}")
+        st.button("Esci", on_click=st.logout)
     view = st.radio("Navigazione", ["Biblioteca", "Aggiungi contenuto"], key="view")
     if view == "Biblioteca":
         section = st.radio("Sezione", SECTIONS)
         query = st.text_input("Cerca")
     else:
-        editing_for_default = get_item(st.session_state["editing_id"]) if st.session_state.get("editing_id") else None
+        editing_for_default = get_item(st.session_state["editing_id"], owner_id) if st.session_state.get("editing_id") else None
         default_section = editing_for_default["section"] if editing_for_default else "Grammatica"
         section = st.selectbox("Tipo di contenuto", SECTIONS, index=SECTIONS.index(default_section))
         query = ""
 
 if view == "Aggiungi contenuto":
-    editing = get_item(st.session_state["editing_id"]) if st.session_state.get("editing_id") else None
+    editing = get_item(st.session_state["editing_id"], owner_id) if st.session_state.get("editing_id") else None
     st.subheader("Modifica contenuto" if editing else "Aggiungi contenuto")
     hints = {"Grammatica":"Titolo della regola", "Verbi":"Verbo all’infinito", "Vocabolario":"Parola in italiano", "Espressioni":"Espressione in italiano"}
     with st.form("item_form"):
@@ -89,17 +131,17 @@ if view == "Aggiungi contenuto":
         elif section == "Verbi":
             with st.spinner("Genero la coniugazione…"):
                 infinitive, translated, rows = generate_verb(italian, translation)
-                save_item(section, infinitive, translated, note, rows, editing["id"] if editing else None)
+                save_item(section, infinitive, translated, note, owner_id, rows, editing["id"] if editing else None)
                 st.session_state.pop("editing_id", None); st.success("Verbo salvato.")
         else:
-            save_item(section, italian, translation, note, item_id=editing["id"] if editing else None)
+            save_item(section, italian, translation, note, owner_id, item_id=editing["id"] if editing else None)
             st.session_state.pop("editing_id", None); st.success("Contenuto salvato.")
     if editing and st.button("Elimina contenuto", type="secondary"):
-        delete_item(editing["id"]); st.session_state.pop("editing_id", None); st.rerun()
+        delete_item(editing["id"], owner_id); st.session_state.pop("editing_id", None); st.rerun()
     st.stop()
 
 try:
-    items = list_items(section, query)
+    items = list_items(section, query, owner_id)
 except Exception as error:
     st.error(f"La base de datos no está configurada o no responde: {error}")
     st.stop()
