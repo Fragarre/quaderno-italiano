@@ -304,9 +304,7 @@ def render_delete_action(column, item, owner_id):
         st.rerun()
 
 
-@st.dialog("Coniugazione completa", width="large")
 def show_conjugation(item, owner_id):
-    st.subheader(conjugation_title(item))
     if item["translation"]:
         st.caption(f"Castellano: {item['translation']}")
     conjugation = item["conjugations"]
@@ -485,8 +483,9 @@ cards = st.columns(3)
 for index, item in enumerate(items[start:start + page_size]):
     with cards[index % 3]:
         if item["conjugations"]:
-            if st.button(conjugation_title(item), key=f"conjugation_{item['id']}", use_container_width=True):
-                show_conjugation(item, owner_id)
+            title = conjugation_title(item)
+            if st.button(title, key=f"conjugation_{item['id']}", use_container_width=True):
+                st.dialog(title, width="large")(show_conjugation)(item, owner_id)
         else:
             with st.popover(item["italian"], use_container_width=True):
                 st.markdown(f"**Italiano:** {item['italian']}")
