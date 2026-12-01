@@ -8,6 +8,27 @@ import psycopg
 from psycopg.rows import dict_row
 
 st.set_page_config(page_title="Quaderno d’italiano", page_icon="🇮🇹", layout="wide")
+st.html("""
+<style>
+.st-key-mobile_conjugation { display: none; }
+@media (max-width: 700px) {
+    .st-key-desktop_conjugation { display: none; }
+    .st-key-mobile_conjugation { display: block; }
+    [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
+    .st-key-library_cards [data-testid="stHorizontalBlock"] {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    .st-key-library_cards [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+    }
+    .st-key-library_cards button p { overflow-wrap: anywhere; }
+    [role="dialog"] { max-width: calc(100vw - 1rem); }
+}
+</style>
+""")
 SECTIONS = ["Grammatica", "Verbi", "Vocabolario", "Espressioni"]
 PEOPLE = ["io", "tu", "lui/lei", "noi", "voi", "loro"]
 HEADERS = ["Persona", "Presente", "Passato prossimo", "Imperfetto", "Futuro", "Condizionale"]
@@ -358,7 +379,11 @@ def show_conjugation(item, owner_id):
 
     rows = conjugation if isinstance(conjugation, list) else conjugation["rows"]
     conjugation_table = pd.DataFrame(rows[1:], columns=rows[0])
-    st.dataframe(conjugation_table, hide_index=True, use_container_width=True)
+    with st.container(key="desktop_conjugation"):
+        st.dataframe(conjugation_table, hide_index=True, width="stretch")
+    with st.container(key="mobile_conjugation"):
+        tense = st.selectbox("Tempo verbale", rows[0][1:], key=f"tense_{item['id']}")
+        st.dataframe(conjugation_table[[rows[0][0], tense]], hide_index=True, width="stretch")
     if isinstance(conjugation, dict):
         gerundio, participio = st.columns(2)
         gerundio.markdown(f"**Gerundio presente** · {conjugation['gerundio']}")
@@ -368,7 +393,14 @@ def show_conjugation(item, owner_id):
             label: [conjugation["imperativo"][person] or "—"]
             for person, label in IMPERATIVE_PEOPLE.items()
         }
-        st.dataframe(pd.DataFrame(imperative), hide_index=True)
+        st.dataframe(
+            pd.DataFrame(
+                [(person, forms[0]) for person, forms in imperative.items()],
+                columns=["Persona", "Forma"],
+            ),
+            hide_index=True,
+            width="stretch",
+        )
     edit, delete = st.columns(2)
     if edit.button("Modificar", key=f"dialog_edit_{item['id']}"):
         start_edit(item["id"])
@@ -519,21 +551,23 @@ current_page = min(st.session_state.get(page_key, 0), max(0, (len(items) - 1) //
 start = current_page * page_size
 total_pages = max(1, (len(items) + page_size - 1) // page_size)
 st.caption(f"{start + 1 if items else 0}–{min(start + page_size, len(items))} di {len(items)}")
-cards = st.columns(3)
-for index, item in enumerate(items[start:start + page_size]):
-    with cards[index % 3]:
-        if item["conjugations"]:
-            title = conjugation_title(item)
-            if st.button(title, key=f"conjugation_{item['id']}", use_container_width=True):
-                st.dialog(title, width="large")(show_conjugation)(item, owner_id)
-        else:
-            with st.popover(item["italian"], use_container_width=True):
-                st.markdown(f"**Italiano:** {item['italian']}")
-                if item["translation"]: st.markdown(f"**Castellano:** {item['translation']}")
-                if item["note"]: st.caption(item["note"])
-                edit, delete = st.columns(2)
-                edit.button("Modificar", key=f"edit_{item['id']}", on_click=start_edit, args=(item["id"],))
-                render_delete_action(delete, item, owner_id)
+with st.container(key="library_cards"):
+    for index, item in enumerate(items[start:start + page_size]):
+        if index % 3 == 0:
+            cards = st.columns(3)
+        with cards[index % 3]:
+            if item["conjugations"]:
+                title = conjugation_title(item)
+                if st.button(title, key=f"conjugation_{item['id']}", use_container_width=True):
+                    st.dialog(title, width="large")(show_conjugation)(item, owner_id)
+            else:
+                with st.popover(item["italian"], use_container_width=True):
+                    st.markdown(f"**Italiano:** {item['italian']}")
+                    if item["translation"]: st.markdown(f"**Castellano:** {item['translation']}")
+                    if item["note"]: st.caption(item["note"])
+                    edit, delete = st.columns(2)
+                    edit.button("Modificar", key=f"edit_{item['id']}", on_click=start_edit, args=(item["id"],))
+                    render_delete_action(delete, item, owner_id)
 if total_pages > 1:
     previous, indicator, following = st.columns([1, 2, 1])
     if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
