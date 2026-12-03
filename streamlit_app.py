@@ -1,44 +1,219 @@
+import html
 import json
 from contextlib import contextmanager
+from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 from openai import OpenAI, OpenAIError
 import psycopg
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
-st.set_page_config(page_title="Quaderno d’italiano", page_icon="🇮🇹", layout="wide")
+FLAG_ICON_PATH = Path(__file__).parent / "assets" / "italy-flag.png"
+
+st.set_page_config(
+    page_title="Quaderno d’italiano",
+    page_icon=str(FLAG_ICON_PATH) if FLAG_ICON_PATH.exists() else "🇮🇹",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
 st.html("""
 <style>
+[data-testid="stMainBlockContainer"] {
+    max-width: 1080px;
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+}
+.qi-header {
+    margin-bottom: 0.6rem;
+}
+.qi-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+.qi-flag {
+    flex: 0 0 auto;
+    display: block;
+    border-radius: 4px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.qi-title {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 2rem !important;
+    line-height: 1.15 !important;
+    font-weight: 700 !important;
+}
+.qi-subtitle {
+    margin: 0.25rem 0 0 0;
+    opacity: 0.72;
+    font-size: 0.92rem;
+}
+.qi-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    margin: 0.35rem 0 0.75rem 0;
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    border-radius: 10px;
+}
+.qi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.92rem;
+    line-height: 1.35;
+}
+.qi-table th {
+    text-align: left;
+    font-weight: 600;
+    padding: 0.55rem 0.7rem;
+    background: rgba(128, 128, 128, 0.09);
+    border-bottom: 1px solid rgba(128, 128, 128, 0.22);
+    white-space: nowrap;
+}
+.qi-table td {
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.13);
+}
+.qi-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.qi-table tbody tr:nth-child(even) {
+    background: rgba(128, 128, 128, 0.035);
+}
+.qi-table td.qi-person {
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0.85;
+}
+.qi-table-compact td,
+.qi-table-compact th {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.98rem;
+}
+.qi-extra-forms {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0.25rem 0 0.8rem 0;
+}
+.qi-extra-card {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.04);
+    font-size: 0.92rem;
+}
+.qi-extra-label {
+    font-size: 0.78rem;
+    opacity: 0.72;
+    margin-bottom: 0.1rem;
+}
+.qi-extra-value {
+    font-weight: 600;
+}
 .st-key-mobile_conjugation { display: none; }
+.st-key-pagination_bar [data-testid="stHorizontalBlock"] {
+    align-items: center;
+}
+.st-key-pagination_bar p {
+    text-align: center;
+    margin: 0;
+}
 @media (max-width: 700px) {
+    [data-testid="stMainBlockContainer"] {
+        padding: 0.75rem 0.85rem 2.5rem 0.85rem;
+    }
+    .qi-title {
+        font-size: 1.45rem !important;
+    }
+    .qi-subtitle {
+        font-size: 0.84rem;
+    }
     .st-key-desktop_conjugation { display: none; }
     .st-key-mobile_conjugation { display: block; }
-    [data-testid="stMainBlockContainer"] { padding-inline: 1rem; }
     .st-key-library_cards [data-testid="stHorizontalBlock"] {
         flex-direction: column;
-        gap: 0.5rem;
+        gap: 0.45rem;
     }
     .st-key-library_cards [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
         flex: 0 0 auto;
         width: 100%;
         min-width: 0;
     }
-    .st-key-library_cards button p { overflow-wrap: anywhere; }
-    [role="dialog"] { max-width: calc(100vw - 1rem); }
+    .st-key-library_cards button {
+        min-height: 2.75rem;
+    }
+    .st-key-library_cards button p {
+        overflow-wrap: anywhere;
+        text-align: left;
+    }
+    .st-key-pagination_bar [data-testid="stHorizontalBlock"],
+    [class*="st-key-card_actions"] [data-testid="stHorizontalBlock"],
+    .st-key-user_bar [data-testid="stHorizontalBlock"] {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .st-key-pagination_bar [data-testid="stColumn"],
+    [class*="st-key-card_actions"] [data-testid="stColumn"],
+    .st-key-user_bar [data-testid="stColumn"] {
+        min-width: 0 !important;
+    }
+    .qi-extra-forms {
+        grid-template-columns: 1fr;
+    }
+    [role="dialog"] {
+        max-width: calc(100vw - 0.75rem);
+    }
 }
 </style>
 """)
+
+VIEWS = ["Biblioteca", "Aggiungi contenuto", "Aiuto"]
 SECTIONS = ["Grammatica", "Verbi", "Vocabolario", "Espressioni"]
 PEOPLE = ["io", "tu", "lui/lei", "noi", "voi", "loro"]
 HEADERS = ["Persona", "Presente", "Passato prossimo", "Imperfetto", "Futuro", "Condizionale"]
 LEGACY_OWNER = "legacy-single-user"
 
+
 def secret(name, default=None):
     return st.secrets.get(name, default)
 
+
 def auth_enabled():
     return bool(secret("AUTH_ENABLED", False))
+
+
+@st.cache_resource(show_spinner=False)
+def get_db_pool(url):
+    return ConnectionPool(
+        conninfo=url,
+        min_size=1,
+        max_size=5,
+        timeout=15,
+        max_idle=180,
+        check=ConnectionPool.check_connection,
+        kwargs={"autocommit": True, "row_factory": dict_row, "connect_timeout": 10},
+    )
+
+
+@st.cache_resource(show_spinner=False)
+def get_openai_client(api_key):
+    return OpenAI(api_key=api_key, max_retries=0)
+
+
+@contextmanager
+def db():
+    url = secret("DATABASE_URL")
+    if not url:
+        raise RuntimeError("Falta DATABASE_URL en los Secrets.")
+    with get_db_pool(url).connection() as conn:
+        yield conn
+
 
 def current_owner_id():
     """Return the private database namespace for the current visitor.
@@ -66,29 +241,26 @@ def current_owner_id():
     user_email = str(st.user.get("email", "")).strip().casefold()
     is_administrator = bool(admin_email and user_email == admin_email)
     st.session_state.is_administrator = is_administrator
+
     # The designated administrator receives the existing single-user notes on
-    # their first login. Repeating this update is harmless and never touches
-    # another user's data.
-    if is_administrator:
+    # their first login. Running once per session avoids a DB write on every rerun.
+    if is_administrator and st.session_state.get("_legacy_claimed_owner") != owner_id:
         with db() as conn:
             conn.execute(
                 "update study_items set owner_id=%s where owner_id=%s",
                 (owner_id, LEGACY_OWNER),
             )
+        st.session_state._legacy_claimed_owner = owner_id
     return owner_id
 
-@contextmanager
-def db():
-    url = secret("DATABASE_URL")
-    if not url:
-        raise RuntimeError("Falta DATABASE_URL en los Secrets.")
-    with psycopg.connect(url, autocommit=True, row_factory=dict_row, connect_timeout=10) as conn:
-        yield conn
 
 def prepare_initial_library(owner_id, is_administrator):
     """Copy the administrator's template once into an empty new library."""
     if not auth_enabled():
         return 0
+    if st.session_state.get("_library_initialized_owner") == owner_id:
+        return 0
+
     with db() as conn:
         if is_administrator:
             conn.execute("update library_profiles set is_template=false where owner_id<>%s and is_template", (owner_id,))
@@ -97,6 +269,7 @@ def prepare_initial_library(owner_id, is_administrator):
                 "on conflict (owner_id) do update set is_template=true",
                 (owner_id,),
             )
+            st.session_state._library_initialized_owner = owner_id
             return 0
 
         conn.execute(
@@ -107,6 +280,7 @@ def prepare_initial_library(owner_id, is_administrator):
             "select initialized_at from library_profiles where owner_id=%s", (owner_id,)
         ).fetchone()
         if profile["initialized_at"]:
+            st.session_state._library_initialized_owner = owner_id
             return 0
 
         template = conn.execute(
@@ -129,14 +303,15 @@ def prepare_initial_library(owner_id, is_administrator):
         conn.execute(
             "update library_profiles set initialized_at=now() where owner_id=%s", (owner_id,)
         )
+        st.session_state._library_initialized_owner = owner_id
+        if copied:
+            load_section_items.clear()
         return copied
 
-def list_items(section, query, owner_id):
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_section_items(section, owner_id):
     sql = "select * from study_items where section=%s and owner_id=%s"
-    params = [section, owner_id]
-    if query:
-        sql += " and (italian ilike %s or coalesce(translation,'') ilike %s or coalesce(note,'') ilike %s)"
-        params += [f"%{query}%"] * 3
     # In the verbs section, complete conjugations form a study block before
     # generic notes such as verb groups or grammar reminders.
     if section == "Verbi":
@@ -144,26 +319,69 @@ def list_items(section, query, owner_id):
     else:
         sql += " order by italian"
     with db() as conn:
-        return conn.execute(sql, params).fetchall()
+        return conn.execute(sql, (section, owner_id)).fetchall()
+
+
+def list_items(section, query, owner_id):
+    items = load_section_items(section, owner_id)
+    term = (query or "").strip().casefold()
+    if not term:
+        return items
+    return [
+        item for item in items
+        if term in (item["italian"] or "").casefold()
+        or term in (item["translation"] or "").casefold()
+        or term in (item["note"] or "").casefold()
+    ]
+
 
 def save_item(section, italian, translation, note, owner_id, conjugations=None, item_id=None):
     with db() as conn:
         if item_id:
-            conn.execute("update study_items set section=%s, italian=%s, translation=%s, note=%s, conjugations=%s, updated_at=now() where id=%s and owner_id=%s", (section, italian, translation or None, note or None, json.dumps(conjugations) if conjugations else None, item_id, owner_id))
+            conn.execute(
+                "update study_items set section=%s, italian=%s, translation=%s, note=%s, conjugations=%s, updated_at=now() "
+                "where id=%s and owner_id=%s",
+                (
+                    section,
+                    italian,
+                    translation or None,
+                    note or None,
+                    json.dumps(conjugations) if conjugations else None,
+                    item_id,
+                    owner_id,
+                ),
+            )
         else:
-            conn.execute("insert into study_items (owner_id, section, italian, translation, note, conjugations) values (%s,%s,%s,%s,%s,%s)", (owner_id, section, italian, translation or None, note or None, json.dumps(conjugations) if conjugations else None))
+            conn.execute(
+                "insert into study_items (owner_id, section, italian, translation, note, conjugations) "
+                "values (%s,%s,%s,%s,%s,%s)",
+                (
+                    owner_id,
+                    section,
+                    italian,
+                    translation or None,
+                    note or None,
+                    json.dumps(conjugations) if conjugations else None,
+                ),
+            )
+    load_section_items.clear()
+
 
 def delete_item(item_id, owner_id):
     with db() as conn:
         conn.execute("delete from study_items where id=%s and owner_id=%s", (item_id, owner_id))
+    load_section_items.clear()
+
 
 def get_item(item_id, owner_id):
     with db() as conn:
         return conn.execute("select * from study_items where id=%s and owner_id=%s", (item_id, owner_id)).fetchone()
 
+
 def start_edit(item_id):
     st.session_state.editing_id = item_id
     st.session_state.view = "Aggiungi contenuto"
+
 
 IMPERATIVE_PEOPLE = {"tu": "tu", "lei": "Lei", "noi": "noi", "voi": "voi", "loro": "Loro"}
 CONJUGATION_FIELDS = ("person", "presente", "passatoProssimo", "imperfetto", "futuro", "condizionale")
@@ -218,8 +436,11 @@ def extra_forms_schema():
 
 
 def request_verb_forms(verb, translation, instructions, schema):
-    client = OpenAI(api_key=secret("OPENAI_API_KEY"), timeout=45, max_retries=0)
-    response = client.responses.create(
+    api_key = secret("OPENAI_API_KEY")
+    if not api_key:
+        raise RuntimeError("Falta OPENAI_API_KEY en los Secrets.")
+    client = get_openai_client(api_key)
+    response = client.with_options(timeout=45).responses.create(
         model=secret("OPENAI_MODEL", "gpt-4.1-mini"),
         instructions=instructions,
         input=f"Verbo: {verb}\nTraduzione suggerita: {translation or 'non indicata'}",
@@ -302,9 +523,11 @@ def complete_legacy_conjugation(item, owner_id):
             (json.dumps(updated), item["id"], owner_id, json.dumps(original), item["italian"]),
         ).fetchone()
     if saved:
+        load_section_items.clear()
         return saved["conjugations"]
     current = get_item(item["id"], owner_id)
     if current and has_new_tenses(current["conjugations"]):
+        load_section_items.clear()
         return current["conjugations"]
     raise ValueError("La scheda è cambiata. Riaprila per aggiornare la coniugazione.")
 
@@ -343,8 +566,8 @@ def translate_with_ai(text):
             },
         },
     }
-    client = OpenAI(api_key=api_key, timeout=30, max_retries=0)
-    response = client.responses.create(
+    client = get_openai_client(api_key)
+    response = client.with_options(timeout=30).responses.create(
         model=secret("OPENAI_MODEL", "gpt-4.1-mini"),
         instructions=(
             "Detecta si el texto está en italiano o castellano y tradúcelo al otro idioma. "
@@ -357,9 +580,29 @@ def translate_with_ai(text):
     )
     return json.loads(response.output_text)
 
+
+def render_html_table(headers, rows, compact=False):
+    table_class = "qi-table qi-table-compact" if compact else "qi-table"
+    head_cells = "".join(f"<th>{html.escape(str(header))}</th>" for header in headers)
+    body_rows = []
+    for row in rows:
+        cells = "".join(
+            f"<td class='qi-person'>{html.escape(str(cell))}</td>" if idx == 0
+            else f"<td>{html.escape(str(cell))}</td>"
+            for idx, cell in enumerate(row)
+        )
+        body_rows.append(f"<tr>{cells}</tr>")
+    st.html(
+        f"<div class='qi-table-wrap'><table class='{table_class}'>"
+        f"<thead><tr>{head_cells}</tr></thead>"
+        f"<tbody>{''.join(body_rows)}</tbody>"
+        f"</table></div>"
+    )
+
+
 def render_delete_action(column, item, owner_id):
     item_id = item["id"]
-    if column.button("Eliminar", key=f"delete_{item_id}"):
+    if column.button("Eliminar", key=f"delete_{item_id}", use_container_width=True):
         delete_item(item_id, owner_id)
         st.toast("Ficha eliminada.")
         st.rerun()
@@ -373,42 +616,71 @@ def show_conjugation(item, owner_id):
         try:
             with st.spinner("Completo la coniugazione…"):
                 conjugation = complete_legacy_conjugation(item, owner_id)
-                item["conjugations"] = conjugation
         except (ValueError, RuntimeError, OpenAIError, psycopg.Error):
             st.warning("Non è stato possibile aggiungere le nuove forme. Riapri la scheda per riprovare.")
 
     rows = conjugation if isinstance(conjugation, list) else conjugation["rows"]
-    conjugation_table = pd.DataFrame(rows[1:], columns=rows[0])
+    headers = rows[0]
+    body = rows[1:]
+
     with st.container(key="desktop_conjugation"):
-        st.dataframe(conjugation_table, hide_index=True, width="stretch")
+        render_html_table(headers, body, compact=False)
+
     with st.container(key="mobile_conjugation"):
-        tense = st.selectbox("Tempo verbale", rows[0][1:], key=f"tense_{item['id']}")
-        st.dataframe(conjugation_table[[rows[0][0], tense]], hide_index=True, width="stretch")
+        tenses = headers[1:]
+        tense = st.selectbox("Tempo verbale", tenses, key=f"tense_{item['id']}")
+        tense_idx = headers.index(tense)
+        mobile_rows = [[row[0], row[tense_idx]] for row in body]
+        render_html_table([headers[0], tense], mobile_rows, compact=True)
+
     if isinstance(conjugation, dict):
-        gerundio, participio = st.columns(2)
-        gerundio.markdown(f"**Gerundio presente** · {conjugation['gerundio']}")
-        participio.markdown(f"**Participio passato** · {conjugation['participio']}")
-        st.markdown("**Imperativo affermativo**")
-        imperative = {
-            label: [conjugation["imperativo"][person] or "—"]
-            for person, label in IMPERATIVE_PEOPLE.items()
-        }
-        st.dataframe(
-            pd.DataFrame(
-                [(person, forms[0]) for person, forms in imperative.items()],
-                columns=["Persona", "Forma"],
-            ),
-            hide_index=True,
-            width="stretch",
+        gerundio_val = html.escape(str(conjugation.get("gerundio") or "—"))
+        participio_val = html.escape(str(conjugation.get("participio") or "—"))
+        st.html(
+            "<div class='qi-extra-forms'>"
+            f"<div class='qi-extra-card'><div class='qi-extra-label'>Gerundio presente</div><div class='qi-extra-value'>{gerundio_val}</div></div>"
+            f"<div class='qi-extra-card'><div class='qi-extra-label'>Participio passato</div><div class='qi-extra-value'>{participio_val}</div></div>"
+            "</div>"
         )
-    edit, delete = st.columns(2)
-    if edit.button("Modificar", key=f"dialog_edit_{item['id']}"):
-        start_edit(item["id"])
-        st.rerun()
-    render_delete_action(delete, item, owner_id)
+        st.markdown("**Imperativo affermativo**")
+        imperative_rows = [
+            [label, conjugation["imperativo"].get(person) or "—"]
+            for person, label in IMPERATIVE_PEOPLE.items()
+        ]
+        render_html_table(["Persona", "Forma"], imperative_rows, compact=True)
+
+    with st.container(key="card_actions"):
+        edit, delete = st.columns(2)
+        if edit.button("Modificar", key=f"dialog_edit_{item['id']}", use_container_width=True):
+            start_edit(item["id"])
+            st.rerun()
+        render_delete_action(delete, item, owner_id)
+
+
+def render_header():
+    st.html("""
+    <div class="qi-header">
+      <div class="qi-title-row">
+        <svg class="qi-flag" viewBox="0 0 30 20" width="34" height="23" aria-hidden="true">
+          <defs>
+            <clipPath id="qi-flag-clip"><rect width="30" height="20" rx="3.5" ry="3.5"/></clipPath>
+          </defs>
+          <g clip-path="url(#qi-flag-clip)">
+            <rect x="0" y="0" width="10" height="20" fill="#009246"/>
+            <rect x="10" y="0" width="10" height="20" fill="#FFFFFF"/>
+            <rect x="20" y="0" width="10" height="20" fill="#CE2B37"/>
+          </g>
+          <rect x="0.5" y="0.5" width="29" height="19" rx="3" ry="3" fill="none" stroke="rgba(128,128,128,0.3)" stroke-width="1"/>
+        </svg>
+        <h1 class="qi-title">Quaderno d’italiano</h1>
+      </div>
+      <p class="qi-subtitle">Regole, verbi, vocabolario ed espressioni in una biblioteca personale.</p>
+    </div>
+    """)
+
 
 def render_help():
-    st.header("Guida all'uso")
+    st.subheader("Guida all'uso")
     st.caption("Tutto ciò che ti serve per consultare e ampliare il tuo quaderno personale di italiano.")
     with st.expander("Primo accesso", expanded=True):
         st.markdown(
@@ -418,14 +690,14 @@ def render_help():
         )
     with st.expander("Consultare la biblioteca"):
         st.markdown(
-            "- Scegli **Grammatica**, **Verbi**, **Vocabolario** o **Espressioni** nella barra laterale.  \n"
-            "- Usa **Cerca** per cercare in italiano, nella traduzione in castigliano o nelle note.  \n"
+            "- Scegli **Grammatica**, **Verbi**, **Vocabolario** o **Espressioni** nella barra principale.  \n"
+            "- Usa il campo di ricerca per cercare in italiano, nella traduzione in castigliano o nelle note.  \n"
             "- Premi una scheda per aprirla. In **Verbi**, premi il nome del verbo per vedere la coniugazione completa."
         )
     with st.expander("Tradurre con IA"):
         st.markdown(
-            "Sotto **Cerca**, scrivi una parola o un'espressione in **Parola o espressione da tradurre** "
-            "e premi **Traducir con IA**. Vedrai i significati più frequenti e alcune espressioni di esempio nell'area principale. "
+            "Apri **Traducir con IA** sotto la barra di ricerca, scrivi una parola o un'espressione "
+            "e premi **Traduci**. Vedrai subito i significati più frequenti e alcune espressioni di esempio. "
             "La ricerca non viene salvata automaticamente."
         )
     with st.expander("Aggiungere e modificare contenuti"):
@@ -433,7 +705,7 @@ def render_help():
             "- Apri **Aggiungi contenuto** e scegli il tipo di appunto.  \n"
             "- Completa il testo italiano, la traduzione e una nota se ti serve.  \n"
             "- Per un verbo, scrivi l'infinito e premi **Genera con IA e salva** per creare la coniugazione.  \n"
-            "- Per modificare una scheda, aprile e premi **Modificar**. Per cancellarla, premi **Eliminar** e conferma."
+            "- Per modificare una scheda, aprila e premi **Modificar**. Per cancellarla, premi **Eliminar**."
         )
     with st.expander("Consigli di studio"):
         st.markdown(
@@ -447,9 +719,16 @@ def render_help():
             "Se il problema continua, contatta l'amministratrice."
         )
 
-st.title("Quaderno d’italiano")
-st.caption("Regole, verbi, vocabolario ed espressioni in una biblioteca personale.")
+
+render_header()
 owner_id = current_owner_id()
+
+if auth_enabled():
+    with st.container(key="user_bar"):
+        user_col, logout_col = st.columns([4, 1], vertical_alignment="center")
+        user_col.caption(f"Utente: {st.user.get('email', 'Google')}")
+        logout_col.button("Esci", on_click=st.logout, use_container_width=True)
+
 try:
     initial_items_copied = prepare_initial_library(
         owner_id, st.session_state.get("is_administrator", False)
@@ -459,35 +738,16 @@ except Exception as error:
     st.stop()
 if initial_items_copied:
     st.success(f"Biblioteca iniziale preparata: {initial_items_copied} appunti copiati.")
-with st.sidebar:
-    if auth_enabled():
-        st.caption(f"Utente: {st.user.get('email', 'Google')}")
-        st.button("Esci", on_click=st.logout)
-    view = st.radio("Navigazione", ["Biblioteca", "Aggiungi contenuto", "Aiuto"], key="view")
-    if view == "Biblioteca":
-        section = st.radio("Sezione", SECTIONS, key="sezione", bind="query-params")
-        query = st.text_input("Cerca")
-        with st.form("translation_form", clear_on_submit=False, enter_to_submit=False, border=False):
-            translation_query = st.text_input(
-                "Parola o espressione da tradurre",
-                placeholder="Ej.: avere voglia di",
-            )
-            translate = st.form_submit_button("Traducir con IA", use_container_width=True)
-        if translate:
-            if not translation_query.strip():
-                st.warning("Scrivi una parola o un'espressione da tradurre.")
-            else:
-                try:
-                    with st.spinner("Traduco…"):
-                        st.session_state.translation_result = translate_with_ai(translation_query.strip())
-                        st.session_state.translation_source = translation_query.strip()
-                except Exception as error:
-                    st.error(f"Non è stato possibile tradurre: {error}")
-    elif view == "Aggiungi contenuto":
-        editing_for_default = get_item(st.session_state["editing_id"], owner_id) if st.session_state.get("editing_id") else None
-        default_section = editing_for_default["section"] if editing_for_default else "Grammatica"
-        section = st.selectbox("Tipo di contenuto", SECTIONS, index=SECTIONS.index(default_section))
-        query = ""
+
+view = st.segmented_control(
+    "Navigazione",
+    VIEWS,
+    default="Biblioteca",
+    required=True,
+    key="view",
+    label_visibility="collapsed",
+    width="stretch",
+)
 
 if view == "Aiuto":
     render_help()
@@ -495,27 +755,118 @@ if view == "Aiuto":
 
 if view == "Aggiungi contenuto":
     editing = get_item(st.session_state["editing_id"], owner_id) if st.session_state.get("editing_id") else None
+    default_section = editing["section"] if editing else st.session_state.get("sezione", "Grammatica")
+    if default_section not in SECTIONS:
+        default_section = "Grammatica"
     st.subheader("Modifica contenuto" if editing else "Aggiungi contenuto")
-    hints = {"Grammatica":"Titolo della regola", "Verbi":"Verbo all’infinito", "Vocabolario":"Parola in italiano", "Espressioni":"Espressione in italiano"}
+    section = st.segmented_control(
+        "Tipo di contenuto",
+        SECTIONS,
+        default=default_section,
+        required=True,
+        wrap=True,
+        width="stretch",
+    )
+    hints = {
+        "Grammatica": "Titolo della regola",
+        "Verbi": "Verbo all’infinito",
+        "Vocabolario": "Parola in italiano",
+        "Espressioni": "Espressione in italiano",
+    }
     with st.form("item_form"):
         italian = st.text_input(hints[section], value=editing["italian"] if editing else "")
         translation = st.text_input("Traducción al castellano", value=(editing["translation"] or "") if editing else "")
         note_label = "Regola, spiegazione o esempio" if section == "Grammatica" else "Nota o ejemplo (opcional)"
         note = st.text_area(note_label, value=(editing["note"] or "") if editing else "")
-        action = st.form_submit_button("Genera con IA e salva" if section == "Verbi" else "Salva")
+        action = st.form_submit_button(
+            "Genera con IA e salva" if section == "Verbi" else "Salva",
+            type="primary",
+            use_container_width=True,
+        )
     if action:
-        if not italian.strip(): st.error("Inserisci il testo in italiano.")
+        if not italian.strip():
+            st.error("Inserisci il testo in italiano.")
         elif section == "Verbi":
             with st.spinner("Genero la coniugazione…"):
                 infinitive, translated, rows = generate_verb(italian, translation)
                 save_item(section, infinitive, translated, note, owner_id, rows, editing["id"] if editing else None)
-                st.session_state.pop("editing_id", None); st.success("Verbo salvato.")
+                st.session_state.pop("editing_id", None)
+                st.success("Verbo salvato.")
         else:
             save_item(section, italian, translation, note, owner_id, item_id=editing["id"] if editing else None)
-            st.session_state.pop("editing_id", None); st.success("Contenuto salvato.")
-    if editing and st.button("Elimina contenuto", type="secondary"):
-        delete_item(editing["id"], owner_id); st.session_state.pop("editing_id", None); st.rerun()
+            st.session_state.pop("editing_id", None)
+            st.success("Contenuto salvato.")
+    if editing:
+        with st.container(key="card_actions"):
+            cancel_col, delete_col = st.columns(2)
+            if cancel_col.button("Annulla", use_container_width=True):
+                st.session_state.pop("editing_id", None)
+                st.session_state.view = "Biblioteca"
+                st.rerun()
+            if delete_col.button("Elimina contenuto", type="secondary", use_container_width=True):
+                delete_item(editing["id"], owner_id)
+                st.session_state.pop("editing_id", None)
+                st.session_state.view = "Biblioteca"
+                st.rerun()
     st.stop()
+
+section = st.segmented_control(
+    "Sezione",
+    SECTIONS,
+    default=SECTIONS[0],
+    required=True,
+    key="sezione",
+    bind="query-params",
+    label_visibility="collapsed",
+    width="stretch",
+    wrap=True,
+)
+
+query = st.text_input(
+    "Cerca",
+    placeholder=f"Cerca in {section.lower()} (italiano, castellano o note)…",
+    label_visibility="collapsed",
+)
+
+has_translation = bool(st.session_state.get("translation_result"))
+with st.expander("Traducir con IA", expanded=has_translation):
+    with st.form("translation_form", clear_on_submit=False, enter_to_submit=True, border=False):
+        input_col, btn_col = st.columns([4, 1.3], vertical_alignment="bottom")
+        translation_query = input_col.text_input(
+            "Parola o espressione da tradurre",
+            placeholder="Es.: avere voglia di",
+            label_visibility="collapsed",
+        )
+        translate = btn_col.form_submit_button("Traduci", use_container_width=True, type="primary")
+    if translate:
+        if not translation_query.strip():
+            st.warning("Scrivi una parola o un'espressione da tradurre.")
+        else:
+            try:
+                with st.spinner("Traduco…"):
+                    st.session_state.translation_result = translate_with_ai(translation_query.strip())
+                    st.session_state.translation_source = translation_query.strip()
+                    st.rerun()
+            except Exception as error:
+                st.error(f"Non è stato possibile tradurre: {error}")
+
+    if st.session_state.get("translation_result"):
+        result = st.session_state.translation_result
+        source = st.session_state.get("translation_source", "")
+        if source:
+            st.markdown(f"**{source}** · _{result['from_language']} → {result['to_language']}_")
+        else:
+            st.caption(f"{result['from_language']} → {result['to_language']}")
+        st.markdown("**Significados frecuentes**")
+        for sense in result["senses"]:
+            st.markdown(f"- **{sense['translation']}** — {sense['context']}")
+        st.markdown("**Expresiones de ejemplo**")
+        for example in result["examples"]:
+            st.markdown(f"- *{example['source']}*  \n  {example['translation']}")
+        if st.button("Cerrar traducción", key="clear_translation", use_container_width=True):
+            st.session_state.pop("translation_result", None)
+            st.session_state.pop("translation_source", None)
+            st.rerun()
 
 try:
     items = list_items(section, query, owner_id)
@@ -523,55 +874,48 @@ except Exception as error:
     st.error(f"La base de datos no está configurada o no responde: {error}")
     st.stop()
 
-if st.session_state.get("translation_result"):
-    result = st.session_state.translation_result
-    with st.container(border=True):
-        translation_title, close_translation = st.columns([6, 1])
-        translation_title.subheader("Traducción con IA")
-        if close_translation.button("Cerrar", key="clear_translation"):
-            st.session_state.pop("translation_result", None)
-            st.session_state.pop("translation_source", None)
-            st.rerun()
-        source = st.session_state.get("translation_source", "")
-        if source:
-            st.markdown(f"**{source}**")
-        st.caption(f"{result['from_language']} → {result['to_language']}")
-        st.markdown("**Significados frecuentes**")
-        for sense in result["senses"]:
-            st.markdown(f"- **{sense['translation']}** — {sense['context']}")
-        st.markdown("**Expresiones de ejemplo**")
-        for example in result["examples"]:
-            st.markdown(f"- *{example['source']}*  \n  {example['translation']}")
-
-st.subheader(section)
-if not items: st.info("Ancora nessun appunto in questa sezione.")
-page_size = 12
-page_key = f"list_page_{section}_{query}"
-current_page = min(st.session_state.get(page_key, 0), max(0, (len(items) - 1) // page_size))
-start = current_page * page_size
-total_pages = max(1, (len(items) + page_size - 1) // page_size)
-st.caption(f"{start + 1 if items else 0}–{min(start + page_size, len(items))} di {len(items)}")
-with st.container(key="library_cards"):
-    for index, item in enumerate(items[start:start + page_size]):
-        if index % 3 == 0:
-            cards = st.columns(3)
-        with cards[index % 3]:
-            if item["conjugations"]:
-                title = conjugation_title(item)
-                if st.button(title, key=f"conjugation_{item['id']}", use_container_width=True):
-                    st.dialog(title, width="large")(show_conjugation)(item, owner_id)
-            else:
-                with st.popover(item["italian"], use_container_width=True):
-                    st.markdown(f"**Italiano:** {item['italian']}")
-                    if item["translation"]: st.markdown(f"**Castellano:** {item['translation']}")
-                    if item["note"]: st.caption(item["note"])
-                    edit, delete = st.columns(2)
-                    edit.button("Modificar", key=f"edit_{item['id']}", on_click=start_edit, args=(item["id"],))
-                    render_delete_action(delete, item, owner_id)
-if total_pages > 1:
-    previous, indicator, following = st.columns([1, 2, 1])
-    if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}"):
-        st.session_state[page_key] = current_page - 1; st.rerun()
-    indicator.caption(f"Pagina {current_page + 1} / {total_pages}")
-    if following.button("→", disabled=current_page >= total_pages - 1, key=f"following_{page_key}"):
-        st.session_state[page_key] = current_page + 1; st.rerun()
+if not items:
+    st.info("Nessun risultato trovato." if query.strip() else "Ancora nessun appunto in questa sezione.")
+else:
+    page_size = 12
+    page_key = f"list_page_{section}_{query}"
+    current_page = min(st.session_state.get(page_key, 0), max(0, (len(items) - 1) // page_size))
+    start = current_page * page_size
+    total_pages = max(1, (len(items) + page_size - 1) // page_size)
+    st.caption(f"{section} · {start + 1}–{min(start + page_size, len(items))} di {len(items)}")
+    with st.container(key="library_cards"):
+        for index, item in enumerate(items[start:start + page_size]):
+            if index % 3 == 0:
+                cards = st.columns(3)
+            with cards[index % 3]:
+                if item["conjugations"]:
+                    title = conjugation_title(item)
+                    if st.button(title, key=f"conjugation_{item['id']}", use_container_width=True):
+                        st.dialog(title, width="large")(show_conjugation)(item, owner_id)
+                else:
+                    with st.popover(item["italian"], use_container_width=True):
+                        st.markdown(f"**Italiano:** {item['italian']}")
+                        if item["translation"]:
+                            st.markdown(f"**Castellano:** {item['translation']}")
+                        if item["note"]:
+                            st.caption(item["note"])
+                        with st.container(key=f"card_actions_{item['id']}"):
+                            edit, delete = st.columns(2)
+                            edit.button(
+                                "Modificar",
+                                key=f"edit_{item['id']}",
+                                on_click=start_edit,
+                                args=(item["id"],),
+                                use_container_width=True,
+                            )
+                            render_delete_action(delete, item, owner_id)
+    if total_pages > 1:
+        with st.container(key="pagination_bar"):
+            previous, indicator, following = st.columns([1, 2, 1])
+            if previous.button("←", disabled=current_page == 0, key=f"previous_{page_key}", use_container_width=True):
+                st.session_state[page_key] = current_page - 1
+                st.rerun()
+            indicator.caption(f"Pagina {current_page + 1} / {total_pages}")
+            if following.button("→", disabled=current_page >= total_pages - 1, key=f"following_{page_key}", use_container_width=True):
+                st.session_state[page_key] = current_page + 1
+                st.rerun()
