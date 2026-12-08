@@ -1,5 +1,6 @@
 import html
 import json
+import re
 import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
@@ -317,11 +318,27 @@ def prepare_initial_library(owner_id, is_administrator):
         return copied
 
 
-def alphabetical_key(text):
+ITALIAN_ARTICLE_RE = re.compile(
+    r"^(?:(?:gli|uno|una|il|lo|la|le|un|i)\s+|(?:l|un)['’`]\s*)",
+    re.IGNORECASE,
+)
+
+
+def _normalize_sort_text(text):
     cleaned = (text or "").strip()
     normalized = unicodedata.normalize("NFKD", cleaned)
     without_accents = "".join(ch for ch in normalized if not unicodedata.combining(ch))
-    return (without_accents.casefold(), cleaned.casefold())
+    return re.sub(r"['’`]", "", without_accents).casefold()
+
+
+def alphabetical_key(text, ignore_article=False):
+    cleaned = (text or "").strip()
+    primary = cleaned
+    if ignore_article:
+        stripped = ITALIAN_ARTICLE_RE.sub("", cleaned, count=1).strip()
+        if stripped:
+            primary = stripped
+    return (_normalize_sort_text(primary), _normalize_sort_text(cleaned))
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -337,6 +354,8 @@ def load_section_items(section, owner_id):
         rows = conn.execute(sql, (section, owner_id)).fetchall()
     if section == "Verbi":
         rows.sort(key=lambda item: (1 if item["conjugations"] is None else 0, alphabetical_key(item["italian"])))
+    elif section == "Vocabolario":
+        rows.sort(key=lambda item: alphabetical_key(item["italian"], ignore_article=True))
     else:
         rows.sort(key=lambda item: alphabetical_key(item["italian"]))
     return rows
