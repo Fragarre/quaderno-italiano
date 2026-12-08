@@ -22,11 +22,11 @@ st.html("""
 <style>
 [data-testid="stMainBlockContainer"] {
     max-width: 1080px;
-    padding-top: 1.5rem;
+    padding-top: 3.75rem;
     padding-bottom: 3rem;
 }
 .qi-header {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.65rem;
 }
 .qi-title-row {
     display: flex;
@@ -35,10 +35,17 @@ st.html("""
 }
 .qi-flag {
     flex: 0 0 auto;
-    display: block;
+    display: inline-flex;
+    width: 34px;
+    height: 23px;
     border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(128, 128, 128, 0.3);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
+.qi-flag-g { flex: 1; background: #009246; }
+.qi-flag-w { flex: 1; background: #FFFFFF; }
+.qi-flag-r { flex: 1; background: #CE2B37; }
 .qi-title {
     margin: 0 !important;
     padding: 0 !important;
@@ -124,7 +131,7 @@ st.html("""
 }
 @media (max-width: 700px) {
     [data-testid="stMainBlockContainer"] {
-        padding: 0.75rem 0.85rem 2.5rem 0.85rem;
+        padding: 3.25rem 0.85rem 2.5rem 0.85rem;
     }
     .qi-title {
         font-size: 1.45rem !important;
@@ -581,6 +588,68 @@ def translate_with_ai(text):
     return json.loads(response.output_text)
 
 
+TRANSLATION_SAVE_SECTIONS = ["Vocabolario", "Espressioni", "Verbi"]
+
+
+def build_translation_draft(source, result):
+    """Map an AI translation result to study_items fields (italian, translation, note, section)."""
+    senses = result.get("senses") or []
+    examples = result.get("examples") or []
+    source_clean = (source or "").strip()
+    from_italian = result.get("from_language") == "Italiano"
+
+    if from_italian:
+        italian = source_clean
+        unique_translations = list(dict.fromkeys(
+            s["translation"].strip() for s in senses if s.get("translation", "").strip()
+        ))
+        translation = ", ".join(unique_translations[:3])
+        note_lines = [
+            f"- {s['translation'].strip()}: {s['context'].strip()}"
+            for s in senses
+            if s.get("context", "").strip()
+        ]
+    else:
+        italian = senses[0]["translation"].strip() if senses else ""
+        translation = source_clean
+        note_lines = []
+        if senses and senses[0].get("context", "").strip():
+            note_lines.append(f"- {senses[0]['translation'].strip()}: {senses[0]['context'].strip()}")
+        for sense in senses[1:]:
+            tr = sense.get("translation", "").strip()
+            ctx = sense.get("context", "").strip()
+            if tr:
+                note_lines.append(f"- Altra opzione: {tr}" + (f" ({ctx})" if ctx else ""))
+
+    if examples:
+        if note_lines:
+            note_lines.append("")
+        note_lines.append("Esempi:")
+        for example in examples:
+            src = example.get("source", "").strip()
+            tr = example.get("translation", "").strip()
+            if src and tr:
+                note_lines.append(f"- {src} → {tr}")
+
+    note = "\n".join(note_lines).strip()
+
+    words = italian.split()
+    lower = italian.casefold()
+    if len(words) == 1 and lower.endswith(("are", "ere", "ire", "arsi", "ersi", "irsi", "rre")):
+        suggested_section = "Verbi"
+    elif len(words) >= 2:
+        suggested_section = "Espressioni"
+    else:
+        suggested_section = "Vocabolario"
+
+    return {
+        "italian": italian,
+        "translation": translation,
+        "note": note,
+        "section": suggested_section,
+    }
+
+
 def render_html_table(headers, rows, compact=False):
     table_class = "qi-table qi-table-compact" if compact else "qi-table"
     head_cells = "".join(f"<th>{html.escape(str(header))}</th>" for header in headers)
@@ -661,17 +730,11 @@ def render_header():
     st.html("""
     <div class="qi-header">
       <div class="qi-title-row">
-        <svg class="qi-flag" viewBox="0 0 30 20" width="34" height="23" aria-hidden="true">
-          <defs>
-            <clipPath id="qi-flag-clip"><rect width="30" height="20" rx="3.5" ry="3.5"/></clipPath>
-          </defs>
-          <g clip-path="url(#qi-flag-clip)">
-            <rect x="0" y="0" width="10" height="20" fill="#009246"/>
-            <rect x="10" y="0" width="10" height="20" fill="#FFFFFF"/>
-            <rect x="20" y="0" width="10" height="20" fill="#CE2B37"/>
-          </g>
-          <rect x="0.5" y="0.5" width="29" height="19" rx="3" ry="3" fill="none" stroke="rgba(128,128,128,0.3)" stroke-width="1"/>
-        </svg>
+        <span class="qi-flag" aria-hidden="true">
+          <span class="qi-flag-g"></span>
+          <span class="qi-flag-w"></span>
+          <span class="qi-flag-r"></span>
+        </span>
         <h1 class="qi-title">Quaderno d’italiano</h1>
       </div>
       <p class="qi-subtitle">Regole, verbi, vocabolario ed espressioni in una biblioteca personale.</p>
@@ -697,8 +760,8 @@ def render_help():
     with st.expander("Tradurre con IA"):
         st.markdown(
             "Apri **Traducir con IA** sotto la barra di ricerca, scrivi una parola o un'espressione "
-            "e premi **Traduci**. Vedrai subito i significati più frequenti e alcune espressioni di esempio. "
-            "La ricerca non viene salvata automaticamente."
+            "e premi **Traduci**. Vedrai subito i significati più frequenti e alcune espressioni di esempio, "
+            "e potrai salvarli direttamente in **Vocabolario**, **Espressioni** o **Verbi**."
         )
     with st.expander("Aggiungere e modificare contenuti"):
         st.markdown(
@@ -846,6 +909,7 @@ with st.expander("Traducir con IA", expanded=has_translation):
                 with st.spinner("Traduco…"):
                     st.session_state.translation_result = translate_with_ai(translation_query.strip())
                     st.session_state.translation_source = translation_query.strip()
+                    st.session_state.translation_id = st.session_state.get("translation_id", 0) + 1
                     st.rerun()
             except Exception as error:
                 st.error(f"Non è stato possibile tradurre: {error}")
@@ -853,6 +917,7 @@ with st.expander("Traducir con IA", expanded=has_translation):
     if st.session_state.get("translation_result"):
         result = st.session_state.translation_result
         source = st.session_state.get("translation_source", "")
+        translation_id = st.session_state.get("translation_id", 0)
         if source:
             st.markdown(f"**{source}** · _{result['from_language']} → {result['to_language']}_")
         else:
@@ -863,6 +928,81 @@ with st.expander("Traducir con IA", expanded=has_translation):
         st.markdown("**Expresiones de ejemplo**")
         for example in result["examples"]:
             st.markdown(f"- *{example['source']}*  \n  {example['translation']}")
+
+        st.divider()
+        st.markdown("**Añadir a la biblioteca**")
+        draft = build_translation_draft(source, result)
+        target_section = st.segmented_control(
+            "Sección de destino",
+            TRANSLATION_SAVE_SECTIONS,
+            default=draft["section"],
+            required=True,
+            key=f"save_translation_section_{translation_id}",
+            label_visibility="collapsed",
+            width="stretch",
+        )
+        italian_labels = {
+            "Vocabolario": "Palabra en italiano",
+            "Espressioni": "Expresión en italiano",
+            "Verbi": "Verbo en infinitivo (italiano)",
+        }
+        with st.form(f"save_translation_form_{translation_id}", border=False):
+            save_italian = st.text_input(
+                italian_labels[target_section],
+                value=draft["italian"],
+                key=f"save_tr_it_{translation_id}",
+            )
+            save_translation = st.text_input(
+                "Traducción al castellano",
+                value=draft["translation"],
+                key=f"save_tr_es_{translation_id}",
+            )
+            save_note = st.text_area(
+                "Nota o ejemplos (opcional)",
+                value=draft["note"],
+                height=110,
+                key=f"save_tr_note_{translation_id}",
+            )
+            submit_label = (
+                "Generar conjugación y guardar en Verbi"
+                if target_section == "Verbi"
+                else f"Guardar en {target_section}"
+            )
+            save_from_ai = st.form_submit_button(submit_label, type="primary", use_container_width=True)
+
+        if save_from_ai:
+            if not save_italian.strip():
+                st.error("Inserisci il testo in italiano.")
+            else:
+                try:
+                    if target_section == "Verbi":
+                        with st.spinner("Genero la coniugazione…"):
+                            infinitive, translated, rows = generate_verb(
+                                save_italian.strip(), save_translation.strip()
+                            )
+                            save_item(
+                                "Verbi",
+                                infinitive,
+                                translated,
+                                save_note.strip(),
+                                owner_id,
+                                rows,
+                            )
+                        st.toast(f"Verbo «{infinitive}» guardado en Verbi.")
+                        st.success(f"Verbo «{infinitive}» guardado en Verbi con su conjugación.")
+                    else:
+                        save_item(
+                            target_section,
+                            save_italian.strip(),
+                            save_translation.strip(),
+                            save_note.strip(),
+                            owner_id,
+                        )
+                        st.toast(f"«{save_italian.strip()}» guardado en {target_section}.")
+                        st.success(f"«{save_italian.strip()}» guardado en {target_section}.")
+                except Exception as error:
+                    st.error(f"Non è stato possibile salvare: {error}")
+
         if st.button("Cerrar traducción", key="clear_translation", use_container_width=True):
             st.session_state.pop("translation_result", None)
             st.session_state.pop("translation_source", None)
