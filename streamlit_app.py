@@ -1,5 +1,6 @@
 import html
 import json
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -316,17 +317,29 @@ def prepare_initial_library(owner_id, is_administrator):
         return copied
 
 
+def alphabetical_key(text):
+    cleaned = (text or "").strip()
+    normalized = unicodedata.normalize("NFKD", cleaned)
+    without_accents = "".join(ch for ch in normalized if not unicodedata.combining(ch))
+    return (without_accents.casefold(), cleaned.casefold())
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def load_section_items(section, owner_id):
     sql = "select * from study_items where section=%s and owner_id=%s"
     # In the verbs section, complete conjugations form a study block before
     # generic notes such as verb groups or grammar reminders.
     if section == "Verbi":
-        sql += " order by case when conjugations is null then 1 else 0 end, italian"
+        sql += " order by case when conjugations is null then 1 else 0 end, lower(trim(italian))"
     else:
-        sql += " order by italian"
+        sql += " order by lower(trim(italian))"
     with db() as conn:
-        return conn.execute(sql, (section, owner_id)).fetchall()
+        rows = conn.execute(sql, (section, owner_id)).fetchall()
+    if section == "Verbi":
+        rows.sort(key=lambda item: (1 if item["conjugations"] is None else 0, alphabetical_key(item["italian"])))
+    else:
+        rows.sort(key=lambda item: alphabetical_key(item["italian"]))
+    return rows
 
 
 def list_items(section, query, owner_id):
@@ -343,6 +356,9 @@ def list_items(section, query, owner_id):
 
 
 def save_item(section, italian, translation, note, owner_id, conjugations=None, item_id=None):
+    italian = (italian or "").strip()
+    translation = (translation or "").strip() or None
+    note = (note or "").strip() or None
     with db() as conn:
         if item_id:
             conn.execute(
@@ -351,8 +367,8 @@ def save_item(section, italian, translation, note, owner_id, conjugations=None, 
                 (
                     section,
                     italian,
-                    translation or None,
-                    note or None,
+                    translation,
+                    note,
                     json.dumps(conjugations) if conjugations else None,
                     item_id,
                     owner_id,
@@ -366,8 +382,8 @@ def save_item(section, italian, translation, note, owner_id, conjugations=None, 
                     owner_id,
                     section,
                     italian,
-                    translation or None,
-                    note or None,
+                    translation,
+                    note,
                     json.dumps(conjugations) if conjugations else None,
                 ),
             )
